@@ -19,6 +19,19 @@ What can you make from one picture? Give a portrait a gaze, pull a shadow puppet
 
 ## Quick start
 
+### Run a demo offline
+
+With Node.js installed, run these two commands from the root of a fresh clone or an unzipped copy. This example needs no API key, model call or downloaded artwork.
+
+```sh
+node skills/bs-nb3-sketch-terrain/scripts/create.mjs --init ./valley-demo
+node skills/bs-nb3-sketch-terrain/scripts/create.mjs ./valley-demo/brief.json ./valley-demo/index.html
+```
+
+Open `valley-demo/index.html` in your browser. Draw a river, add a hill, then drag the landscape to see the relief. Edit `brief.json` to change the starting map.
+
+### Install a Skill in your agent
+
 Choose a Skill in [the gallery](https://skillry.dev/nano-banana-3), or install one directly from this repository with the Skills CLI.
 
 ```sh
@@ -37,7 +50,7 @@ To try a second project, install `bs-shadow-puppet-stage` and give it a drawing 
 
 **All 26 Skills are free to download and modify.** You can read or clone this repository without a Skillry account. The Skillry installer uses a free account. Generating new media can cost credits or use your own provider account where supported. Review the quote before authorizing a model call. The requirements and offline options vary by Skill.
 
-## Live2D and Shadow Theater
+## Interactive stories and characters
 
 | Skill & source | What you can make | Example |
 |---|---|---|

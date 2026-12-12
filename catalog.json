@@ -6,7 +6,7 @@
     {
       "slug": "bs-live2d-stage",
       "name": "Live2D Character Stage",
-      "category": "Live2D and Shadow Theater",
+      "category": "Interactive stories and characters",
       "description": "Turn one portrait into a character that follows your pointer, blinks and changes expression.",
       "version": "1.0.0",
       "path": "skills/bs-live2d-stage",
@@ -15,7 +15,7 @@
     {
       "slug": "bs-shadow-puppet-stage",
       "name": "Chinese Shadow Puppets",
-      "category": "Live2D and Shadow Theater",
+      "category": "Interactive stories and characters",
       "description": "Rig a paper figure, move its joints and light an interactive stage.",
       "version": "1.0.0",
       "path": "skills/bs-shadow-puppet-stage",
@@ -24,7 +24,7 @@
     {
       "slug": "bs-nb3-scroll-recipe",
       "name": "Scroll to Bake",
-      "category": "Live2D and Shadow Theater",
+      "category": "Interactive stories and characters",
       "description": "Scrub through a recipe by scrolling the page.",
       "version": "1.0.0",
       "path": "skills/bs-nb3-scroll-recipe",
@@ -33,7 +33,7 @@
     {
       "slug": "bs-nb3-paper-pop-up",
       "name": "Pop-up Storybook",
-      "category": "Live2D and Shadow Theater",
+      "category": "Interactive stories and characters",
       "description": "Fold illustrated characters into a book with turnable pages.",
       "version": "1.0.0",
       "path": "skills/bs-nb3-paper-pop-up",
@@ -42,7 +42,7 @@
     {
       "slug": "bs-nb3-focus-shop",
       "name": "Tap-to-Focus Shop",
-      "category": "Live2D and Shadow Theater",
+      "category": "Interactive stories and characters",
       "description": "Tap an object in a still life to bring it into focus and open its product card.",
       "version": "1.0.0",
       "path": "skills/bs-nb3-focus-shop",
