@@ -1,0 +1,37 @@
+{
+  "images": [
+    "fits0.webp",
+    "fits1.webp",
+    "fits2.webp",
+    "fits3.webp"
+  ],
+  "buttons": [
+    "Previous",
+    "Next",
+    "Compare"
+  ],
+  "tracks": [],
+  "lang": "en",
+  "paper": "#f9f6ef",
+  "title": "Mae Studio",
+  "striped": [
+    3
+  ],
+  "hint": "Choose a swatch and compare two looks.",
+  "eyebrow": "THE WEEKEND EDIT",
+  "looks": [
+    "Butter knit",
+    "Clay jacket",
+    "Olive shirt",
+    "Sailor stripe"
+  ],
+  "colors": [
+    "#f0cc75",
+    "#b25837",
+    "#929979",
+    "#e5d7c6"
+  ],
+  "disclaimer": "Styling preview only. Sizes may vary.",
+  "compare": "Compare looks",
+  "single": "Single look"
+}

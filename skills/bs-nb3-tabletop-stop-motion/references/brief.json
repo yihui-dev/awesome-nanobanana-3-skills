@@ -1,0 +1,31 @@
+{
+  "images": [
+    "desk.webp"
+  ],
+  "buttons": [
+    "Previous frame",
+    "Next frame",
+    "Replay"
+  ],
+  "tracks": [],
+  "lang": "en",
+  "paper": "#f0f8e5",
+  "title": "Seven little pieces",
+  "hint": "Step frame by frame through a paper bird assembly.",
+  "duration": 6,
+  "colors": [
+    "#ed481c",
+    "#f7ab2c",
+    "#f6833f",
+    "#ffd158",
+    "#cd2819",
+    "#ef5e2c",
+    "#c33920"
+  ],
+  "bounds": [
+    0.23,
+    0.18,
+    0.54,
+    0.64
+  ]
+}

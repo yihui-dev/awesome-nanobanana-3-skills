@@ -1,0 +1,6 @@
+{
+  "direction": "With the authorized model and garment as references, retain exact pose, face, hands, lighting, crop and background. Change only the specified outer garment. Preserve trims, button count and pattern. No retouching, body changes or added labels.",
+  "background": "opaque",
+  "ratio": "1:1",
+  "resolution": "2K"
+}

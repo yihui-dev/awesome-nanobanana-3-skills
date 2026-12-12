@@ -1,0 +1,24 @@
+{
+  "images": [],
+  "buttons": [
+    "Hint",
+    "Reveal",
+    "Reset"
+  ],
+  "tracks": [],
+  "lang": "en",
+  "paper": "#fff4db",
+  "title": "Letters in the sun",
+  "hint": "Find the letters in the facade. Tap for the answer.",
+  "word": "LOOP",
+  "challenge": "Which word is hiding here?",
+  "explain": "Look at the columns and the curved openings.",
+  "reveal": "Reveal",
+  "reset": "Hide",
+  "colors": [
+    "#d4ede4",
+    "#ffedc9",
+    "#df6534",
+    "#98452e"
+  ]
+}

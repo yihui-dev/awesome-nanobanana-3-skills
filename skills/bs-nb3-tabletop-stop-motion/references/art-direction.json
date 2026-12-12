@@ -1,0 +1,6 @@
+{
+  "direction": "Use the previous isolated object and a locked top-down camera. Create the next small assembly step on transparent background, preserving paper grain, scale, origin, light and folds. Do not regenerate the table or surrounding props.",
+  "background": "transparent",
+  "ratio": "3:2",
+  "resolution": "2K"
+}

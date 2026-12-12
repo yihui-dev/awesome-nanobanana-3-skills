@@ -1,0 +1,241 @@
+{
+  "collection": "Nano Banana 3 Skills",
+  "gallery": "https://skillry.dev/nano-banana-3",
+  "count": 26,
+  "skills": [
+    {
+      "slug": "bs-live2d-stage",
+      "name": "Live2D Character Stage",
+      "category": "Live2D and Shadow Theater",
+      "description": "Turn one portrait into a character that follows your pointer, blinks and changes expression.",
+      "version": "1.0.0",
+      "path": "skills/bs-live2d-stage",
+      "example": "https://skillry.dev/skills/bs-live2d-stage"
+    },
+    {
+      "slug": "bs-shadow-puppet-stage",
+      "name": "Chinese Shadow Puppets",
+      "category": "Live2D and Shadow Theater",
+      "description": "Rig a paper figure, move its joints and light an interactive stage.",
+      "version": "1.0.0",
+      "path": "skills/bs-shadow-puppet-stage",
+      "example": "https://skillry.dev/skills/bs-shadow-puppet-stage"
+    },
+    {
+      "slug": "bs-nb3-scroll-recipe",
+      "name": "Scroll to Bake",
+      "category": "Live2D and Shadow Theater",
+      "description": "Scrub through a recipe by scrolling the page.",
+      "version": "1.0.0",
+      "path": "skills/bs-nb3-scroll-recipe",
+      "example": "https://skillry.dev/skills/bs-nb3-scroll-recipe"
+    },
+    {
+      "slug": "bs-nb3-paper-pop-up",
+      "name": "Pop-up Storybook",
+      "category": "Live2D and Shadow Theater",
+      "description": "Fold illustrated characters into a book with turnable pages.",
+      "version": "1.0.0",
+      "path": "skills/bs-nb3-paper-pop-up",
+      "example": "https://skillry.dev/skills/bs-nb3-paper-pop-up"
+    },
+    {
+      "slug": "bs-nb3-focus-shop",
+      "name": "Tap-to-Focus Shop",
+      "category": "Live2D and Shadow Theater",
+      "description": "Tap an object in a still life to bring it into focus and open its product card.",
+      "version": "1.0.0",
+      "path": "skills/bs-nb3-focus-shop",
+      "example": "https://skillry.dev/skills/bs-nb3-focus-shop"
+    },
+    {
+      "slug": "bs-nb3-type-in-motion",
+      "name": "Kinetic Product Poster",
+      "category": "Products and brands",
+      "description": "Animate product artwork and type separately.",
+      "version": "1.0.0",
+      "path": "skills/bs-nb3-type-in-motion",
+      "example": "https://skillry.dev/skills/bs-nb3-type-in-motion"
+    },
+    {
+      "slug": "bs-nb3-package-compare",
+      "name": "Packaging Slider",
+      "category": "Products and brands",
+      "description": "Slide between two packages photographed at the same angle.",
+      "version": "1.0.0",
+      "path": "skills/bs-nb3-package-compare",
+      "example": "https://skillry.dev/skills/bs-nb3-package-compare"
+    },
+    {
+      "slug": "bs-nb3-lookbook-switch",
+      "name": "Outfit Switcher",
+      "category": "Products and brands",
+      "description": "Compare outfits on the same pose.",
+      "version": "1.0.0",
+      "path": "skills/bs-nb3-lookbook-switch",
+      "example": "https://skillry.dev/skills/bs-nb3-lookbook-switch"
+    },
+    {
+      "slug": "bs-nb3-logo-match-cuts",
+      "name": "Logo Match Cuts",
+      "category": "Products and brands",
+      "description": "Cut between nine textures without moving the mark.",
+      "version": "1.0.0",
+      "path": "skills/bs-nb3-logo-match-cuts",
+      "example": "https://skillry.dev/skills/bs-nb3-logo-match-cuts"
+    },
+    {
+      "slug": "bs-nb3-app-comic",
+      "name": "Four-Panel App Story",
+      "category": "Products and brands",
+      "description": "Explain a product workflow in four illustrated beats.",
+      "version": "1.0.0",
+      "path": "skills/bs-nb3-app-comic",
+      "example": "https://skillry.dev/skills/bs-nb3-app-comic"
+    },
+    {
+      "slug": "bs-nb3-poster-localize-reformat",
+      "name": "Multilingual Posters",
+      "category": "Products and brands",
+      "description": "Replace the copy and change the aspect ratio while keeping the artwork.",
+      "version": "1.0.2",
+      "path": "skills/bs-nb3-poster-localize-reformat",
+      "example": "https://skillry.dev/skills/bs-nb3-poster-localize-reformat"
+    },
+    {
+      "slug": "bs-nb3-panorama-stay",
+      "name": "Day-to-Dusk Panorama",
+      "category": "Places and motion",
+      "description": "Look around a room and switch the lighting.",
+      "version": "1.0.0",
+      "path": "skills/bs-nb3-panorama-stay",
+      "example": "https://skillry.dev/skills/bs-nb3-panorama-stay"
+    },
+    {
+      "slug": "bs-nb3-weather-dial",
+      "name": "Weather Dial",
+      "category": "Places and motion",
+      "description": "Turn a sunny photo into fog and rain with a slider.",
+      "version": "1.0.0",
+      "path": "skills/bs-nb3-weather-dial",
+      "example": "https://skillry.dev/skills/bs-nb3-weather-dial"
+    },
+    {
+      "slug": "bs-nb3-travel-darkroom",
+      "name": "Travel Darkroom",
+      "category": "Places and motion",
+      "description": "Frame a shot and develop the print in the browser.",
+      "version": "1.0.0",
+      "path": "skills/bs-nb3-travel-darkroom",
+      "example": "https://skillry.dev/skills/bs-nb3-travel-darkroom"
+    },
+    {
+      "slug": "bs-layered-parallax-reel",
+      "name": "2.5D Parallax Film",
+      "category": "Places and motion",
+      "description": "Move the camera past the foreground of a single photograph.",
+      "version": "1.0.2",
+      "path": "skills/bs-layered-parallax-reel",
+      "example": "https://skillry.dev/skills/bs-layered-parallax-reel"
+    },
+    {
+      "slug": "bs-nb3-ink-flight",
+      "name": "Ink Landscape Film",
+      "category": "Places and motion",
+      "description": "Travel through layers of ink scenery in a short title sequence.",
+      "version": "1.0.0",
+      "path": "skills/bs-nb3-ink-flight",
+      "example": "https://skillry.dev/skills/bs-nb3-ink-flight"
+    },
+    {
+      "slug": "bs-nb3-sketch-terrain",
+      "name": "Sketch to 3D Terrain",
+      "category": "Places and motion",
+      "description": "Paint a landform and orbit the resulting mesh.",
+      "version": "1.0.0",
+      "path": "skills/bs-nb3-sketch-terrain",
+      "example": "https://skillry.dev/skills/bs-nb3-sketch-terrain"
+    },
+    {
+      "slug": "bs-nb3-foil-keepsake",
+      "name": "Foil Keepsake",
+      "category": "Objects and illustrations",
+      "description": "Tilt a collectible card to move the highlight.",
+      "version": "1.0.0",
+      "path": "skills/bs-nb3-foil-keepsake",
+      "example": "https://skillry.dev/skills/bs-nb3-foil-keepsake"
+    },
+    {
+      "slug": "bs-nb3-tabletop-stop-motion",
+      "name": "Tabletop Stop Motion",
+      "category": "Objects and illustrations",
+      "description": "Keep the camera fixed as objects move between frames.",
+      "version": "1.0.0",
+      "path": "skills/bs-nb3-tabletop-stop-motion",
+      "example": "https://skillry.dev/skills/bs-nb3-tabletop-stop-motion"
+    },
+    {
+      "slug": "bs-nb3-sticker-gif-pack",
+      "name": "Stickers and GIFs",
+      "category": "Objects and illustrations",
+      "description": "Make eight expressions and an animated loop from a pet photo.",
+      "version": "1.0.2",
+      "path": "skills/bs-nb3-sticker-gif-pack",
+      "example": "https://skillry.dev/skills/bs-nb3-sticker-gif-pack"
+    },
+    {
+      "slug": "bs-nb3-editable-architecture",
+      "name": "Editable System Map",
+      "category": "Objects and illustrations",
+      "description": "Turn notes into a diagram with movable boxes and editable labels.",
+      "version": "1.0.0",
+      "path": "skills/bs-nb3-editable-architecture",
+      "example": "https://skillry.dev/skills/bs-nb3-editable-architecture"
+    },
+    {
+      "slug": "bs-nb3-room-of-clues",
+      "name": "One-Room Treasure Hunt",
+      "category": "Games and sound",
+      "description": "Hide clickable objects in an illustrated room.",
+      "version": "1.0.0",
+      "path": "skills/bs-nb3-room-of-clues",
+      "example": "https://skillry.dev/skills/bs-nb3-room-of-clues"
+    },
+    {
+      "slug": "bs-nb3-twin-turntables",
+      "name": "Twin Turntables",
+      "category": "Games and sound",
+      "description": "Mix two audio clips on a playable record deck.",
+      "version": "1.0.0",
+      "path": "skills/bs-nb3-twin-turntables",
+      "example": "https://skillry.dev/skills/bs-nb3-twin-turntables"
+    },
+    {
+      "slug": "bs-nb3-sprite-playable-game",
+      "name": "Sprite Platformer",
+      "category": "Games and sound",
+      "description": "Run and double-jump through a platform game with your own character.",
+      "version": "1.0.2",
+      "path": "skills/bs-nb3-sprite-playable-game",
+      "example": "https://skillry.dev/skills/bs-nb3-sprite-playable-game"
+    },
+    {
+      "slug": "bs-nb3-facade-riddle",
+      "name": "Hidden Word Architecture",
+      "category": "Games and sound",
+      "description": "Hide letters in the lines of a building.",
+      "version": "1.0.0",
+      "path": "skills/bs-nb3-facade-riddle",
+      "example": "https://skillry.dev/skills/bs-nb3-facade-riddle"
+    },
+    {
+      "slug": "bs-nb3-sprite-sound",
+      "name": "Pixel Action and Sound",
+      "category": "Games and sound",
+      "description": "Match sound cues to individual sprite frames.",
+      "version": "1.0.0",
+      "path": "skills/bs-nb3-sprite-sound",
+      "example": "https://skillry.dev/skills/bs-nb3-sprite-sound"
+    }
+  ]
+}

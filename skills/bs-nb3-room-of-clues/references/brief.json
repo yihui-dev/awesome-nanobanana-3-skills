@@ -1,0 +1,44 @@
+{
+  "images": [
+    "scenes2.webp"
+  ],
+  "buttons": [
+    "Previous clue",
+    "Hint",
+    "Next clue",
+    "Play again"
+  ],
+  "tracks": [],
+  "lang": "en",
+  "paper": "#fff5dc",
+  "title": "The lost postcard",
+  "hint": "Find all three keepsakes. Use a hint if you get stuck.",
+  "intro": "Find three keepsakes",
+  "items": [
+    [
+      "Find something that can swim.",
+      "Duck",
+      0.806,
+      0.54,
+      0.058
+    ],
+    [
+      "Find something that keeps time.",
+      "Clock",
+      0.875,
+      0.136,
+      0.08
+    ],
+    [
+      "Find something that saves light.",
+      "Camera",
+      0.664,
+      0.516,
+      0.055
+    ]
+  ],
+  "end": "A summer to remember",
+  "story": "The postcard was tucked behind the camera.",
+  "hintLabel": "Show hint",
+  "again": "Play again"
+}

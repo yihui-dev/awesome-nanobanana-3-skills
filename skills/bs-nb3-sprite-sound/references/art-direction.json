@@ -1,0 +1,6 @@
+{
+  "direction": "Make one horizontal sprite sheet of the original character. All cells equal, constant palette, hard square pixels, transparent field, same pivot. Show a readable anticipation, contact and recovery. Keep edges inside each cell. Inspect dimensions and rebuild the grid if needed.",
+  "background": "transparent",
+  "ratio": "8:1",
+  "resolution": "2K"
+}

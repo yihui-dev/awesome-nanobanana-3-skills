@@ -1,0 +1,31 @@
+{
+  "images": [
+    "paper0.webp",
+    "paper1.webp",
+    "paper2.webp",
+    "paper3.webp"
+  ],
+  "buttons": [
+    "Previous page",
+    "Next page",
+    "Fold flat"
+  ],
+  "tracks": [],
+  "lang": "en",
+  "paper": "#fff2cf",
+  "title": "The little detour",
+  "hint": "Tap either page to turn. Fold the scene flat to examine the paper hinge.",
+  "chapters": [
+    "A tiny guide",
+    "A warm light",
+    "Up and away",
+    "Home by sea"
+  ],
+  "lines": [
+    "A butterfly knew the way.",
+    "One window was still awake.",
+    "The wind took a different path.",
+    "A song carried us home."
+  ],
+  "pageLabel": "STORY No. 01"
+}

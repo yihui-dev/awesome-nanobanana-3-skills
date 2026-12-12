@@ -1,0 +1,21 @@
+{
+  "images": [
+    "sprint.webp"
+  ],
+  "buttons": [
+    "Restart",
+    "Next beat"
+  ],
+  "tracks": [],
+  "lang": "en",
+  "paper": "#ffedcf",
+  "title": "Tempo Club",
+  "hint": "Play the loop or step through the composition.",
+  "headline": "PACE",
+  "sub": "YOUR OWN",
+  "label": "THE EVERYDAY RUNNER  /  01",
+  "brand": "TEMPO",
+  "signature": "A lighter stride.",
+  "accent": "#ff4a1d",
+  "duration": 6
+}

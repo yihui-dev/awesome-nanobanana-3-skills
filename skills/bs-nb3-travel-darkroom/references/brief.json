@@ -1,0 +1,28 @@
+{
+  "images": [
+    "scenes3.webp",
+    "scenes1.webp",
+    "scenes2.webp"
+  ],
+  "buttons": [
+    "Next photo",
+    "Shutter / develop",
+    "Save original"
+  ],
+  "tracks": [],
+  "lang": "en",
+  "paper": "#f6e8d5",
+  "title": "Slow exposure",
+  "hint": "Compose, press the shutter and develop. Save the untouched source photo.",
+  "labels": [
+    "The coast train",
+    "Last turn to town",
+    "Light in the studio"
+  ],
+  "action": [
+    "Release shutter",
+    "Develop print",
+    "Back to camera"
+  ],
+  "roll": "ROLL 04  /  SUMMER"
+}

@@ -1,0 +1,6 @@
+{
+  "direction": "Extract only the complete drawn subject from the supplied sketch, preserving pencil marks and small details. Give it a warm narrow paper edge, transparent exterior and a clear flat support at the bottom. No drop shadow or background.",
+  "background": "transparent",
+  "ratio": "1:1",
+  "resolution": "2K"
+}

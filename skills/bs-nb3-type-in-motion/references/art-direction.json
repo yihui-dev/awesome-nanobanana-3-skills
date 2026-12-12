@@ -1,0 +1,6 @@
+{
+  "direction": "Isolate the exact supplied product without changing colors, seams, logo or contour. Keep the entire silhouette on transparent background, no lettering beyond real marks, no floor and no baked shadow. Retain the original angle.",
+  "background": "transparent",
+  "ratio": "1:1",
+  "resolution": "2K"
+}

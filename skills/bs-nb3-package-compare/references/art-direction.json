@@ -1,0 +1,6 @@
+{
+  "direction": "Remove printing only within the specified label area while retaining the original light, surface, metal edges, droplets and surrounding fruit. Match the exact crop. Do not draw a replacement label, lettering or a brand.",
+  "background": "opaque",
+  "ratio": "1:1",
+  "resolution": "2K"
+}

@@ -1,0 +1,2805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Live2D Stage</title>
+<style>
+  :root {
+    --bg-stage-1: #161b26;
+    --bg-stage-2: #0b0e14;
+    --spotlight: rgba(56, 189, 248, 0.13);
+    --spotlight-2: rgba(245, 158, 11, 0.08);
+    --panel-bg: rgba(15, 19, 28, 0.84);
+    --panel-solid: #121722;
+    --panel-border: rgba(255, 255, 255, 0.09);
+    --panel-hover: rgba(255, 255, 255, 0.07);
+    --text-primary: #eef2f8;
+    --text-secondary: #97a3b6;
+    --text-muted: #647085;
+    --accent: #38bdf8;
+    --accent-warm: #f59e0b;
+    --accent-soft: rgba(56, 189, 248, 0.16);
+    --danger: #f43f5e;
+    --ok: #34d399;
+    --shadow-panel: 0 18px 46px rgba(0, 0, 0, 0.48);
+    --radius-lg: 16px;
+    --radius-md: 11px;
+    --radius-sm: 8px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+
+  [data-theme="light"] {
+    --bg-stage-1: #faf7f2;
+    --bg-stage-2: #eae4d9;
+    --spotlight: rgba(14, 165, 233, 0.11);
+    --spotlight-2: rgba(217, 119, 6, 0.08);
+    --panel-bg: rgba(252, 250, 246, 0.88);
+    --panel-solid: #f9f6f0;
+    --panel-border: rgba(24, 30, 44, 0.11);
+    --panel-hover: rgba(24, 30, 44, 0.06);
+    --text-primary: #171b24;
+    --text-secondary: #525d72;
+    --text-muted: #7d889c;
+    --accent: #0284c7;
+    --accent-warm: #d97706;
+    --accent-soft: rgba(2, 132, 199, 0.13);
+    --shadow-panel: 0 14px 38px rgba(24, 30, 44, 0.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: var(--bg-stage-2);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  /* Stage Backdrop Modes */
+  #stage-root {
+    position: relative;
+    width: 100%; height: 100%;
+    color: var(--text-primary);
+    background:
+      radial-gradient(ellipse 56% 52% at 50% 44%, var(--spotlight), transparent 72%),
+      radial-gradient(ellipse 40% 34% at 62% 28%, var(--spotlight-2), transparent 68%),
+      radial-gradient(circle at 50% 50%, var(--bg-stage-1) 0%, var(--bg-stage-2) 100%);
+    transition: background 0.25s ease, color 0.2s ease;
+  }
+  #stage-root[data-obs="chroma"] {
+    background: #00ff00 !important;
+  }
+  #stage-root[data-obs="transparent"] {
+    background-color: #20242c !important;
+    background-image:
+      linear-gradient(45deg, #2b303a 25%, transparent 25%),
+      linear-gradient(-45deg, #2b303a 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #2b303a 75%),
+      linear-gradient(-45deg, transparent 75%, #2b303a 75%) !important;
+    background-size: 24px 24px !important;
+    background-position: 0 0, 0 12px, 12px -12px, -12px 0 !important;
+  }
+
+  #gl-canvas, #fx-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+  #fx-canvas { pointer-events: none; }
+
+  /* Subtle stage floor grid lines in default stage mode */
+  .stage-vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, transparent 58%, rgba(0,0,0,0.28) 100%);
+  }
+  #stage-root[data-obs="chroma"] .stage-vignette,
+  #stage-root[data-obs="transparent"] .stage-vignette,
+  [data-theme="light"] .stage-vignette { display: none; }
+
+  /* Clean Stage (OBS Capture) hides all chrome */
+  #stage-root.clean-stage .chrome { opacity: 0; pointer-events: none; transform: translateY(8px); }
+  #clean-exit-btn {
+    position: fixed; top: 14px; right: 14px; z-index: 60;
+    display: none; align-items: center; gap: 6px;
+    padding: 7px 12px; border-radius: 999px;
+    background: rgba(12, 16, 24, 0.72); color: #eef2f8;
+    border: 1px solid rgba(255,255,255,0.16);
+    font-size: 12px; cursor: pointer; backdrop-filter: blur(12px);
+  }
+  #stage-root.clean-stage #clean-exit-btn { display: inline-flex; }
+
+  .chrome {
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+
+  /* Glass Surface */
+  .desk-bar {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(20px) saturate(155%);
+    -webkit-backdrop-filter: blur(20px) saturate(155%);
+    box-shadow: var(--shadow-panel);
+  }
+
+  /* Top Chrome */
+  .top-left {
+    position: fixed;
+    top: max(16px, env(safe-area-inset-top));
+    left: max(16px, env(safe-area-inset-left));
+    z-index: 42;
+    display: flex; align-items: center; gap: 8px;
+    padding: 5px 8px 5px 12px; border-radius: 999px;
+  }
+  .live-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 8px var(--ok);
+    flex-shrink: 0;
+  }
+  .char-title {
+    font-size: 13px; font-weight: 600; letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+
+  .top-right {
+    position: fixed;
+    top: max(16px, env(safe-area-inset-top));
+    right: max(16px, env(safe-area-inset-right));
+    z-index: 42;
+    display: flex; align-items: center; gap: 2px;
+    padding: 4px; border-radius: 999px;
+  }
+
+  .icon-btn {
+    position: relative;
+    appearance: none; border: none; background: transparent;
+    color: var(--text-secondary);
+    height: 32px; min-width: 32px; padding: 0 8px;
+    border-radius: 999px;
+    font-family: var(--font-sans); font-size: 12px; font-weight: 500;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    cursor: pointer; transition: background 0.15s, color 0.15s, transform 0.12s;
+    white-space: nowrap; text-decoration: none;
+  }
+  .icon-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .icon-btn:hover { background: var(--panel-hover); color: var(--text-primary); }
+  .icon-btn.active { background: var(--accent-soft); color: var(--accent); }
+  .icon-btn.recording { background: rgba(244, 63, 94, 0.22); color: #fb7185; }
+
+  /* Instant Styled Tooltips */
+  [data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-3px);
+    padding: 5px 9px;
+    border-radius: 7px;
+    background: rgba(17, 22, 33, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #f1f5f9;
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34);
+    pointer-events: none;
+    opacity: 0;
+    z-index: 80;
+    transition: opacity 0.13s ease 0.05s, transform 0.13s ease 0.05s;
+  }
+  [data-tip][data-tip-align="right"]::after {
+    left: auto;
+    right: 0;
+    transform: translateY(-3px);
+  }
+  [data-tip][data-tip-align="left"]::after {
+    left: 0;
+    transform: translateY(-3px);
+  }
+  [data-tip][data-tip-pos="up"]::after {
+    top: auto;
+    bottom: calc(100% + 10px);
+    transform: translateX(-50%) translateY(3px);
+  }
+  [data-tip][data-tip-pos="up"][data-tip-align="right"]::after {
+    left: auto;
+    right: 0;
+    transform: translateY(3px);
+  }
+  [data-tip]:hover::after,
+  [data-tip]:focus-visible::after {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  [data-tip][data-tip-align="right"]:hover::after,
+  [data-tip][data-tip-align="right"]:focus-visible::after,
+  [data-tip][data-tip-align="left"]:hover::after,
+  [data-tip][data-tip-align="left"]:focus-visible::after,
+  [data-tip][data-tip-pos="up"][data-tip-align="right"]:hover::after,
+  [data-tip][data-tip-pos="up"][data-tip-align="right"]:focus-visible::after {
+    transform: translateY(0);
+  }
+  @media (hover: none) {
+    [data-tip]::after { display: none; }
+  }
+
+  /* Bottom-Right Floating Embed Mascot Button (</> Code Icon) */
+  .mascot-fab {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+    z-index: 42;
+    display: inline-flex; align-items: center; gap: 7px;
+    height: 40px; padding: 0 14px; border-radius: 999px;
+    color: var(--text-primary);
+    font-size: 12.5px; font-weight: 500; text-decoration: none;
+    cursor: pointer;
+    transition: border-color 0.18s, color 0.18s, transform 0.16s, background 0.18s;
+  }
+  .mascot-fab svg { width: 16px; height: 16px; stroke: var(--accent); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  .mascot-fab:hover {
+    border-color: rgba(56, 189, 248, 0.55);
+    color: var(--accent);
+    transform: translateY(-1px);
+  }
+  .mascot-popover {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(66px, calc(env(safe-area-inset-bottom) + 58px));
+    width: min(360px, calc(100vw - 32px));
+    z-index: 45;
+    padding: 14px 15px;
+    border-radius: var(--radius-lg);
+    display: none; flex-direction: column; gap: 10px;
+  }
+  .mascot-popover.open { display: flex; }
+  .mascot-pop-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 12.5px; font-weight: 600; color: var(--text-primary);
+  }
+  .mascot-pop-code {
+    padding: 10px 11px; border-radius: 9px;
+    background: rgba(8, 12, 20, 0.72);
+    border: 1px solid var(--panel-border);
+    color: #7dd3fc;
+    font-family: var(--font-mono); font-size: 11px; line-height: 1.5;
+    white-space: pre-wrap; word-break: break-all;
+    user-select: text;
+  }
+  [data-theme="light"] .mascot-pop-code { background: #161c28; color: #7dd3fc; }
+  .mascot-pop-note {
+    font-size: 11.5px; line-height: 1.5; color: var(--text-secondary);
+  }
+
+  /* Bottom Floating Director Dock (Minimal Single Capsule) */
+  .director-dock {
+    position: fixed;
+    left: 50%;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 25;
+    display: flex; align-items: center; gap: 8px;
+    padding: 5px 8px;
+    border-radius: 999px;
+    max-width: calc(100vw - 260px);
+  }
+  .dock-group {
+    display: flex; align-items: center; gap: 2px;
+  }
+  .dock-divider {
+    width: 1px; height: 18px; background: var(--panel-border); flex-shrink: 0;
+  }
+  .pill-btn {
+    appearance: none; border: 1px solid transparent; background: transparent;
+    color: var(--text-secondary);
+    height: 30px; padding: 0 11px; border-radius: 999px;
+    font-family: var(--font-sans); font-size: 12px; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 4px;
+    cursor: pointer; white-space: nowrap; transition: all 0.14s ease;
+  }
+  .pill-btn:hover { background: var(--panel-hover); color: var(--text-primary); }
+  .pill-btn.active {
+    background: var(--accent-soft);
+    border-color: rgba(56, 189, 248, 0.34);
+    color: var(--accent);
+  }
+
+  /* Drawer Quick Utility Strip */
+  .drawer-utils {
+    display: flex; flex-wrap: wrap; gap: 5px;
+    padding: 8px 10px; border-bottom: 1px solid var(--panel-border);
+  }
+  .util-chip {
+    appearance: none; border: 1px solid var(--panel-border); background: transparent;
+    color: var(--text-secondary); height: 26px; padding: 0 9px; border-radius: 999px;
+    font-family: var(--font-sans); font-size: 11px; font-weight: 500;
+    cursor: pointer; transition: all 0.14s; white-space: nowrap;
+  }
+  .util-chip:hover { border-color: var(--accent); color: var(--text-primary); }
+  .util-chip.active { background: var(--accent-soft); border-color: rgba(56,189,248,0.4); color: var(--accent); }
+  .util-chip.recording { background: rgba(244,63,94,0.2); border-color: rgba(244,63,94,0.45); color: #fb7185; }
+
+  /* Toast Banner */
+  #stage-toast {
+    position: fixed;
+    left: 50%; top: 58px; transform: translateX(-50%) translateY(-8px);
+    z-index: 50; opacity: 0; pointer-events: none;
+    padding: 7px 14px; border-radius: 999px;
+    font-size: 12px; font-weight: 500;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  #stage-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Showcase Act Caption Pill (visible only in Showcase mode) */
+  #showcase-caption {
+    position: fixed;
+    left: 50%;
+    bottom: max(68px, calc(env(safe-area-inset-bottom) + 58px));
+    transform: translateX(-50%) translateY(6px);
+    z-index: 24;
+    padding: 5px 13px; border-radius: 999px;
+    font-size: 12px; font-weight: 500;
+    color: var(--accent);
+    display: inline-flex; align-items: center; gap: 8px;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    white-space: nowrap;
+  }
+  #showcase-caption.visible {
+    opacity: 1; transform: translateX(-50%) translateY(0);
+  }
+  #showcase-caption .act-step {
+    font-family: var(--font-mono); font-size: 10.5px;
+    color: var(--accent-warm);
+  }
+
+  /* Collapsible Right Creator Drawer */
+  .creator-drawer {
+    position: fixed;
+    top: max(58px, calc(env(safe-area-inset-top) + 46px));
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(76px, calc(env(safe-area-inset-bottom) + 64px));
+    width: 312px;
+    z-index: 30;
+    border-radius: var(--radius-lg);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+    transform: translateX(calc(100% + 28px));
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease;
+  }
+  .creator-drawer.open {
+    transform: translateX(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .drawer-tabs {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 4px; padding: 8px; border-bottom: 1px solid var(--panel-border);
+  }
+  .drawer-tab {
+    appearance: none; border: none; background: transparent;
+    color: var(--text-secondary); font-size: 12px; font-weight: 500;
+    padding: 7px 4px; border-radius: 9px; cursor: pointer;
+    transition: background 0.14s, color 0.14s;
+  }
+  .drawer-tab:hover { background: var(--panel-hover); color: var(--text-primary); }
+  .drawer-tab.active { background: var(--accent-soft); color: var(--accent); }
+
+  .drawer-body {
+    flex: 1; overflow-y: auto; padding: 12px;
+    scrollbar-width: thin;
+  }
+  .tab-pane { display: none; flex-direction: column; gap: 12px; }
+  .tab-pane.active { display: flex; }
+
+  .section-card {
+    background: rgba(127, 140, 165, 0.06);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-md);
+    padding: 10px 11px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .section-title {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.05em;
+    text-transform: uppercase; color: var(--text-muted);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  /* Sliders */
+  .param-row {
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .param-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; color: var(--text-secondary);
+  }
+  .param-val {
+    font-family: var(--font-mono); font-size: 11px; color: var(--text-primary);
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 18px; background: transparent; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px; border-radius: 999px;
+    background: rgba(148, 163, 184, 0.28);
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 13px; height: 13px; border-radius: 50%;
+    background: var(--accent); margin-top: -4.5px;
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+    border: 2px solid var(--panel-solid);
+  }
+
+  /* Buttons inside Drawer */
+  .action-btn {
+    appearance: none; border: 1px solid var(--panel-border);
+    background: var(--panel-hover); color: var(--text-primary);
+    padding: 8px 11px; border-radius: var(--radius-sm);
+    font-size: 12px; font-weight: 500; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: all 0.14s;
+  }
+  .action-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .action-btn.primary {
+    background: var(--accent); color: #081018; border-color: transparent; font-weight: 600;
+  }
+  .action-btn.primary:hover { filter: brightness(1.08); color: #081018; }
+
+  /* Vowel Matrix */
+  .vowel-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px;
+  }
+  .vowel-btn {
+    appearance: none; border: 1px solid var(--panel-border);
+    background: transparent; color: var(--text-secondary);
+    height: 34px; border-radius: 9px;
+    font-family: var(--font-mono); font-size: 13px; font-weight: 700;
+    cursor: pointer; transition: all 0.12s;
+  }
+  .vowel-btn:hover, .vowel-btn.active {
+    background: var(--accent-soft); border-color: var(--accent); color: var(--accent);
+  }
+  .audio-meter {
+    height: 8px; border-radius: 999px;
+    background: rgba(148, 163, 184, 0.18); overflow: hidden;
+  }
+  .audio-meter-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-warm));
+    transition: width 0.05s linear;
+  }
+  .drop-zone {
+    border: 1px dashed var(--panel-border);
+    border-radius: var(--radius-sm);
+    padding: 12px; text-align: center;
+    font-size: 12px; color: var(--text-secondary);
+    cursor: pointer; transition: border-color 0.15s, background 0.15s;
+  }
+  .drop-zone:hover, .drop-zone.drag { border-color: var(--accent); background: var(--accent-soft); }
+
+  /* Layer List */
+  .layer-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px; border-radius: 8px;
+    font-size: 12px; cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .layer-row:hover { background: var(--panel-hover); }
+  .layer-row.selected { background: var(--accent-soft); border-color: rgba(56,189,248,0.34); }
+  .layer-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .layer-role {
+    font-family: var(--font-mono); font-size: 10px;
+    color: var(--text-muted); max-width: 88px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .eye-toggle {
+    appearance: none; border: none; background: transparent;
+    color: var(--text-secondary); cursor: pointer; padding: 3px;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .eye-toggle svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .eye-toggle.off { opacity: 0.38; }
+
+  /* Responsive Mobile */
+  @media (max-width: 899px) {
+    .top-left {
+      top: max(12px, env(safe-area-inset-top));
+      left: max(12px, env(safe-area-inset-left));
+      padding: 4px 8px 4px 10px; gap: 6px;
+    }
+    .char-title { font-size: 12px; max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+    .top-right {
+      top: max(12px, env(safe-area-inset-top));
+      right: max(12px, env(safe-area-inset-right));
+      padding: 3px; gap: 1px;
+    }
+    .top-right .icon-btn { height: 28px; min-width: 28px; padding: 0 6px; }
+    .director-dock {
+      left: 10px; right: 10px; transform: none;
+      max-width: none; padding: 5px 7px;
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .director-dock::-webkit-scrollbar { display: none; }
+    .mascot-fab {
+      right: 12px;
+      bottom: max(64px, calc(env(safe-area-inset-bottom) + 56px));
+      height: 36px; padding: 0 11px;
+    }
+    .mascot-fab .fab-label { display: none; }
+    .hide-sm { display: none !important; }
+    .creator-drawer {
+      top: auto; left: 10px; right: 10px; width: auto;
+      bottom: max(64px, calc(env(safe-area-inset-bottom) + 56px));
+      max-height: 46dvh;
+      transform: translateY(calc(100% + 24px));
+    }
+    .creator-drawer.open { transform: translateY(0); }
+    input[type="range"] { height: 28px; }
+    input[type="range"]::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: -7px; }
+  }
+</style>
+</head>
+<body>
+<div id="stage-root" data-theme="dark" data-obs="stage">
+  <canvas id="gl-canvas"></canvas>
+  <canvas id="fx-canvas"></canvas>
+  <div class="stage-vignette"></div>
+
+  <button id="clean-exit-btn" title="Exit Clean Stage (H)">Exit Clean Stage (H)</button>
+  <div id="stage-toast" class="desk-bar"></div>
+  <div id="showcase-caption" class="desk-bar chrome">
+    <svg style="width:13px;height:13px;stroke:var(--accent-warm);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;" viewBox="0 0 24 24"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg>
+    <span class="act-step" id="showcase-step">1/6</span>
+    <span id="showcase-text"></span>
+  </div>
+
+  <!-- Minimal Top-Left Identity -->
+  <div class="top-left desk-bar chrome">
+    <span class="live-dot" id="status-dot"></span>
+    <span class="char-title" id="char-title">Live2D Stage</span>
+  </div>
+
+  <!-- Minimal Top-Right 4-Icon Toolbar -->
+  <div class="top-right desk-bar chrome">
+    <button class="icon-btn" id="btn-theme" data-tip="Switch to Light Theme" aria-label="Switch Theme">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    </button>
+    <button class="icon-btn" id="btn-snap" data-tip="Save Transparent PNG" aria-label="Save Transparent PNG">
+      <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    </button>
+    <button class="icon-btn" id="btn-obs" data-tip="Backdrop: Studio" data-tip-align="right" aria-label="Switch Backdrop">
+      <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+    </button>
+    <button class="icon-btn" id="btn-drawer" data-tip="Controls, Voice & Pivot" data-tip-align="right" aria-label="Studio Controls">
+      <svg viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="11" cy="18" r="2"/></svg>
+    </button>
+  </div>
+
+  <!-- Bottom Floating Director Capsule (Clean & Focused) -->
+  <div class="director-dock desk-bar chrome" id="director-dock">
+    <div class="dock-group" id="mode-group">
+      <button class="pill-btn active" data-mode="follow" data-i18n="mode_follow">Follow</button>
+      <button class="pill-btn" data-mode="showcase" data-i18n="mode_showcase">Stage</button>
+      <button class="pill-btn" data-mode="audio" data-i18n="mode_audio">Voice</button>
+    </div>
+    <div class="dock-divider"></div>
+    <div class="dock-group" id="expr-group"></div>
+  </div>
+
+  <!-- Bottom-Right Floating Website Mascot Embed Button (</> Code Icon) -->
+  <a class="mascot-fab desk-bar chrome" id="btn-widget-demo" target="_blank" rel="noopener" data-tip="Website Mascot Embed Code" data-tip-pos="up" data-tip-align="right" aria-label="Website Mascot Embed">
+    <svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg>
+    <span class="fab-label" id="widget-fab-label">Mascot</span>
+  </a>
+
+  <!-- In-Stage Embed Code Popover (used when running standalone inside sandboxed iframes) -->
+  <div class="mascot-popover desk-bar chrome" id="mascot-popover">
+    <div class="mascot-pop-head">
+      <span>1-Line Website Mascot Embed</span>
+      <button class="icon-btn" id="btn-close-mascot-pop" style="height:24px;min-width:24px;padding:0;" aria-label="Close">
+        <svg viewBox="0 0 24 24" style="width:14px;height:14px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="mascot-pop-note">Drop the compiled Shadow-DOM widget bundle into any webpage for full-page gaze tracking, speech bubble lip-sync, and a collapsible corner portrait badge:</div>
+    <pre class="mascot-pop-code" id="mascot-pop-code"></pre>
+    <div style="display:flex;gap:8px;">
+      <button class="action-btn primary" id="btn-copy-mascot-code" style="flex:1;">Copy Embed Tag</button>
+    </div>
+  </div>
+
+  <!-- Collapsible Right Creator Drawer -->
+  <aside class="creator-drawer desk-bar chrome" id="creator-drawer">
+    <div class="drawer-tabs">
+      <button class="drawer-tab active" data-tab="voice" data-i18n="tab_voice">Voice</button>
+      <button class="drawer-tab" data-tab="rig" data-i18n="tab_rig">Rig</button>
+      <button class="drawer-tab" data-tab="layers" data-i18n="tab_layers">Layers</button>
+      <button class="drawer-tab" data-tab="pivot" data-i18n="tab_pivot">Pivot</button>
+    </div>
+    <div class="drawer-utils">
+      <button class="util-chip" id="btn-rec">REC</button>
+      <button class="util-chip" id="btn-wire">Mesh</button>
+      <button class="util-chip" id="btn-clean">Clean (H)</button>
+      <button class="util-chip" id="btn-mood">Mood: Lively</button>
+      <button class="util-chip" id="btn-reset-view">Center</button>
+    </div>
+    <div class="drawer-body">
+      <!-- Voice / Audio Lip-Sync Tab -->
+      <div class="tab-pane active" id="pane-voice">
+        <div class="section-card">
+          <div class="section-title">
+            <span data-i18n="audio_drive">Real-Time Audio Lip-Sync</span>
+            <span id="audio-vowel-tag" style="font-family:var(--font-mono);color:var(--accent);">-</span>
+          </div>
+          <div class="audio-meter"><div class="audio-meter-fill" id="audio-meter-fill"></div></div>
+          <div style="display:flex;gap:6px;">
+            <button class="action-btn primary" id="btn-mic" style="flex:1;">Start Mic Lip-Sync</button>
+            <button class="action-btn" id="btn-audio-stop" style="display:none;">Stop</button>
+          </div>
+          <label class="drop-zone" id="audio-drop">
+            <input type="file" id="audio-file-input" accept="audio/*" hidden />
+            <span data-i18n="audio_drop_hint">Drop or pick an MP3 / WAV audio file<br/>(Works 100% offline via file://)</span>
+          </label>
+          <audio id="audio-player" controls style="width:100%;height:32px;display:none;"></audio>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title"><span data-i18n="vowel_test">AIUEO Vowel Pad</span></div>
+          <div class="vowel-grid" id="vowel-grid">
+            <button class="vowel-btn" data-vowel="A">A</button>
+            <button class="vowel-btn" data-vowel="I">I</button>
+            <button class="vowel-btn" data-vowel="U">U</button>
+            <button class="vowel-btn" data-vowel="E">E</button>
+            <button class="vowel-btn" data-vowel="O">O</button>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title"><span data-i18n="interact_tips">Interactions</span></div>
+          <div style="font-size:12px;line-height:1.55;color:var(--text-secondary);" data-i18n="interact_desc">
+            - Stroke head crown: happy blush head-pat<br/>
+            - Click cheeks: cute puff and jelly bounce<br/>
+            - Wheel zoom / right-drag pan / double-click reset<br/>
+            - Keys 1-6 expressions, H clean OBS stage
+          </div>
+        </div>
+      </div>
+
+      <!-- Rig Sliders Tab -->
+      <div class="tab-pane" id="pane-rig">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:11px;color:var(--text-muted);" data-i18n="dbl_reset">Double-click slider to reset</span>
+          <button class="action-btn" id="btn-reset-params" style="padding:4px 9px;font-size:11px;">Reset All</button>
+        </div>
+        <div id="rig-sliders-container" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+
+      <!-- Layers Inspector Tab -->
+      <div class="tab-pane" id="pane-layers">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span id="layer-count-badge" style="font-size:11px;color:var(--text-muted);">0 layers</span>
+          <button class="action-btn" id="btn-show-all-layers" style="padding:4px 9px;font-size:11px;">Show All</button>
+        </div>
+        <div id="layers-list" style="display:flex;flex-direction:column;gap:3px;"></div>
+      </div>
+
+      <!-- Live Pivot Calibration Tab -->
+      <div class="tab-pane" id="pane-pivot">
+        <div class="section-card">
+          <div class="section-title"><span data-i18n="pivot_title">Live Pivot Calibration</span></div>
+          <div style="font-size:11.5px;color:var(--text-secondary);line-height:1.5;" data-i18n="pivot_desc">
+            Pick a layer below, then drag the orange crosshair on stage to fine-tune its pivot and physics.
+          </div>
+          <select id="pivot-layer-select" style="width:100%;padding:7px 8px;border-radius:8px;background:var(--panel-solid);color:var(--text-primary);border:1px solid var(--panel-border);font-size:12px;"></select>
+          <div class="param-row">
+            <div class="param-head"><span>Pivot X</span><span class="param-val" id="pv-x-val">0.500</span></div>
+            <input type="range" id="pv-x" min="0" max="1" step="0.002" value="0.5" />
+          </div>
+          <div class="param-row">
+            <div class="param-head"><span>Pivot Y</span><span class="param-val" id="pv-y-val">0.500</span></div>
+            <input type="range" id="pv-y" min="0" max="1" step="0.002" value="0.5" />
+          </div>
+          <div class="param-row">
+            <div class="param-head"><span data-i18n="pivot_par">Parallax X</span><span class="param-val" id="pv-px-val">1.00</span></div>
+            <input type="range" id="pv-px" min="-1.5" max="2" step="0.05" value="1" />
+          </div>
+          <div class="param-row">
+            <div class="param-head"><span data-i18n="pivot_amp">Physics Amplitude</span><span class="param-val" id="pv-amp-val">1.00</span></div>
+            <input type="range" id="pv-amp" min="0" max="2.5" step="0.05" value="1" />
+          </div>
+          <button class="action-btn primary" id="btn-export-rig" data-i18n="pivot_export">Export Calibrated rig.json</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+/*__STAGE_BUNDLE_DATA__*/
+</script>
+
+<script>
+(() => {
+  'use strict';
+
+  const BUNDLE = window.__STAGE_BUNDLE__;
+  if (!BUNDLE || !BUNDLE.rig) {
+    document.body.innerHTML = '<div style="padding:32px;color:#eee;font-family:sans-serif">Missing __STAGE_BUNDLE__ data. Run bundle-html.mjs first.</div>';
+    return;
+  }
+
+  const RIG = BUNDLE.rig;
+  const TEXTURES_B64 = BUNDLE.textures || {};
+  const CANVAS_W = RIG.canvas.width;
+  const CANVAS_H = RIG.canvas.height;
+  const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (e0, e1, x) => {
+    const t = clamp((x - e0) / (e1 - e0 || 1e-6), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+
+  /* ------------------------------------------------------------------ *
+   * 1. UI Labels (English defaults; overridable via RIG.uiLabels)
+   * ------------------------------------------------------------------ */
+  const LABELS = {
+    mode_follow: 'Follow', mode_showcase: 'Stage', mode_audio: 'Voice', mode_manual: 'Manual',
+    tab_voice: 'Voice', tab_rig: 'Rig', tab_layers: 'Layers', tab_pivot: 'Pivot',
+    audio_drive: 'Real-Time Audio Lip-Sync', audio_drop_hint: 'Drop or pick an MP3 / WAV audio file\n(Works 100% offline via file://)',
+    vowel_test: 'AIUEO Vowel Pad', interact_tips: 'Interactions',
+    interact_desc: '- Stroke head crown: happy blush head-pat<br/>- Click cheeks: cute puff and jelly bounce<br/>- Wheel zoom / right-drag pan / double-click reset<br/>- Keys 1-6 expressions, H clean OBS stage',
+    dbl_reset: 'Double-click slider to reset', reset_all: 'Reset All', show_all: 'Show All',
+    mic_start: 'Start Mic Lip-Sync', mic_stop: 'Stop Mic',
+    obs_stage: 'Studio Backdrop', obs_chroma: 'OBS Chroma Green', obs_transparent: 'Alpha Checker',
+    clean_enter: 'Clean OBS Stage (Press H to exit)', snap_saved: 'Transparent PNG saved',
+    rec_start: 'Recording WebM clip...', rec_saved: 'WebM clip exported',
+    mood_prefix: 'Mood: ', moods: { energetic: 'Lively', gentle: 'Gentle', tsundere: 'Feisty', sleepy: 'Sleepy' },
+    btn_widget: 'Mascot', btn_clean: 'Clean', btn_wire: 'Mesh', btn_theme: 'Theme', btn_drawer: 'Controls', btn_center: 'Center',
+    tip_theme_light: 'Switch to Light Theme', tip_theme_dark: 'Switch to Dark Theme',
+    tip_snap: 'Save Transparent PNG',
+    tip_obs_stage: 'Backdrop: Studio', tip_obs_chroma: 'Backdrop: OBS Chroma', tip_obs_transparent: 'Backdrop: Alpha',
+    tip_drawer_open: 'Controls, Voice & Pivot', tip_drawer_close: 'Close Controls',
+    tip_widget: 'Website Mascot Embed Code',
+    pivot_title: 'Live Pivot Calibration', pivot_desc: 'Pick a layer below, then drag the orange crosshair on stage to fine-tune its pivot and physics.',
+    pivot_par: 'Parallax X', pivot_amp: 'Physics Amplitude', pivot_export: 'Export Calibrated rig.json',
+    ...(RIG.uiLabels || {}),
+  };
+
+  /* ------------------------------------------------------------------ *
+   * 2. Parameters & Expressions (Fully Data-Driven with Smart Defaults)
+   * ------------------------------------------------------------------ */
+  const DEFAULT_PARAMS = {
+    headYaw: 0,       // -30 .. 30 deg
+    headPitch: 0,     // -22 .. 22 deg
+    headRoll: 0,      // -18 .. 18 deg
+    bodyYaw: 0,       // -12 .. 12 deg
+    bodyRoll: 0,      // -10 .. 10 deg
+    breath: 0,        // 0 .. 1
+    eyeOpenL: 1,      // 0 .. 1.18
+    eyeOpenR: 1,      // 0 .. 1.18
+    eyeSmileL: 0,     // 0 .. 1
+    eyeSmileR: 0,     // 0 .. 1
+    gazeX: 0,         // -1 .. 1
+    gazeY: 0,         // -1 .. 1
+    browY: 0,         // -1 .. 1
+    browTilt: 0,      // -1 .. 1
+    browArch: 0,      // -1 .. 1
+    mouthOpen: 0,     // 0 .. 1
+    mouthForm: 0.25,  // -1 (frown) .. 1 (smile)
+    mouthRound: 0,    // 0 .. 1 (O/U pout shape)
+    mouthX: 0,        // -1 .. 1
+    cheekPuff: 0,     // 0 .. 1
+    blush: 0.14,      // 0 .. 1
+    eyeFx: 0,         // 0 .. 1 (sparkle / electric eyes)
+    sparkFx: 0,       // 0 .. 1 (ambient spark particles)
+    physicsGain: 1,   // 0 .. 2
+  };
+
+  const EXPRESSIONS = (Array.isArray(RIG.expressions) && RIG.expressions.length) ? RIG.expressions : [
+    { id: 'neutral', label: 'Smile', en: 'Smile', params: { mouthForm: 0.35, eyeSmileL: 0.1, eyeSmileR: 0.1, blush: 0.14, eyeFx: 0, sparkFx: 0 } },
+    { id: 'cheerful', label: 'Happy', en: 'Happy', params: { mouthOpen: 0.62, mouthForm: 0.88, eyeSmileL: 0.72, eyeSmileR: 0.72, browY: 0.35, blush: 0.32, eyeFx: 0.35, sparkFx: 0 } },
+    { id: 'shy', label: 'Shy', en: 'Shy', params: { mouthForm: 0.12, mouthOpen: 0.12, mouthRound: 0.35, eyeOpenL: 0.82, eyeOpenR: 0.82, browY: -0.22, browTilt: 0.45, blush: 0.92, cheekPuff: 0.25, eyeFx: 0, sparkFx: 0 } },
+    { id: 'spark', label: 'Spark', en: 'Spark', params: { mouthOpen: 0.48, mouthForm: 0.75, eyeOpenL: 1.12, eyeOpenR: 1.12, browY: 0.42, blush: 0.25, eyeFx: 1.0, sparkFx: 1.0 } },
+    { id: 'pout', label: 'Pout', en: 'Pout', params: { mouthOpen: 0.22, mouthForm: -0.45, mouthRound: 0.95, cheekPuff: 0.85, browY: -0.35, browTilt: -0.52, blush: 0.55, eyeOpenL: 0.92, eyeOpenR: 0.92, eyeFx: 0, sparkFx: 0 } },
+    { id: 'wink', label: 'Wink', en: 'Wink', params: { eyeOpenL: 0.0, eyeSmileL: 0.95, eyeOpenR: 1.06, eyeSmileR: 0.25, mouthOpen: 0.32, mouthForm: 0.82, mouthX: 0.35, browY: 0.22, blush: 0.35, eyeFx: 0.45, sparkFx: 0.3 } },
+  ];
+
+  const VOWEL_SHAPES = {
+    A: { mouthOpen: 0.92, mouthForm: 0.28, mouthRound: 0.08 },
+    I: { mouthOpen: 0.34, mouthForm: 0.95, mouthRound: 0.0 },
+    U: { mouthOpen: 0.40, mouthForm: -0.25, mouthRound: 0.98 },
+    E: { mouthOpen: 0.62, mouthForm: 0.62, mouthRound: 0.05 },
+    O: { mouthOpen: 0.76, mouthForm: -0.10, mouthRound: 0.95 },
+  };
+
+  const MOODS = ['energetic', 'gentle', 'tsundere', 'sleepy'];
+  const MOOD_PROFILES = {
+    energetic: { swaySpeed: 1.15, swayAmp: 1.0, blinkMin: 2.2, blinkMax: 4.5, baseSmile: 0.35, baseOpen: 1.02 },
+    gentle:    { swaySpeed: 0.72, swayAmp: 0.65, blinkMin: 3.0, blinkMax: 5.8, baseSmile: 0.48, baseOpen: 0.96 },
+    tsundere:  { swaySpeed: 0.95, swayAmp: 0.85, blinkMin: 2.5, blinkMax: 4.8, baseSmile: -0.05, baseOpen: 0.98 },
+    sleepy:    { swaySpeed: 0.48, swayAmp: 0.5, blinkMin: 1.8, blinkMax: 3.6, baseSmile: 0.12, baseOpen: 0.72 },
+  };
+
+  /* ------------------------------------------------------------------ *
+   * 3. Symplectic Coupled Spring-Pendulum Physics Engine (Clean-Room)
+   * ------------------------------------------------------------------ */
+  class CoupledSpringChain {
+    constructor(stages) {
+      this.nodes = stages.map((s) => ({
+        x: 0, v: 0,
+        k: s.stiffness ?? 46,
+        d: s.damping ?? 6.2,
+        couple: s.coupling ?? 0.55,
+        gain: s.gain ?? 1.0,
+        limit: s.limit ?? 1.6,
+      }));
+    }
+    step(dt, driveForce) {
+      let parentX = 0;
+      let parentV = 0;
+      for (let i = 0; i < this.nodes.length; i++) {
+        const n = this.nodes[i];
+        const target = i === 0 ? driveForce * n.gain : parentX * n.couple + driveForce * n.gain * 0.25;
+        const relV = i === 0 ? n.v : (n.v - parentV * 0.35);
+        const acc = (target - n.x) * n.k - relV * n.d;
+        n.v += acc * dt;
+        n.x = clamp(n.x + n.v * dt, -n.limit, n.limit);
+        parentX = n.x;
+        parentV = n.v;
+      }
+    }
+    get(i = 0) { return this.nodes[Math.min(i, this.nodes.length - 1)]?.x || 0; }
+  }
+
+  class PhysicsRack {
+    constructor() {
+      this.chains = {
+        bangs:     new CoupledSpringChain([{ stiffness: 58, damping: 6.4, gain: 0.95 }, { stiffness: 42, damping: 5.2, coupling: 0.82 }]),
+        sideHair:  new CoupledSpringChain([{ stiffness: 46, damping: 5.4, gain: 1.05 }, { stiffness: 32, damping: 4.3, coupling: 0.92 }]),
+        backHair:  new CoupledSpringChain([{ stiffness: 36, damping: 4.8, gain: 1.0 },  { stiffness: 26, damping: 3.9, coupling: 0.95 }, { stiffness: 20, damping: 3.4, coupling: 0.95 }]),
+        ahoge:     new CoupledSpringChain([{ stiffness: 74, damping: 3.3, gain: 1.45, limit: 2.2 }]),
+        headAcc:   new CoupledSpringChain([{ stiffness: 92, damping: 5.2, gain: 0.95 }]),
+        skirt:     new CoupledSpringChain([{ stiffness: 28, damping: 4.4, gain: 1.15 }, { stiffness: 22, damping: 3.7, coupling: 0.88 }]),
+        prop:      new CoupledSpringChain([{ stiffness: 40, damping: 4.1, gain: 1.25 }, { stiffness: 30, damping: 3.4, coupling: 0.92 }]),
+        eyeJellyX: new CoupledSpringChain([{ stiffness: 135, damping: 6.8, gain: 1.2, limit: 1.0 }]),
+        eyeJellyY: new CoupledSpringChain([{ stiffness: 135, damping: 6.8, gain: 1.2, limit: 1.0 }]),
+        lashBuzz:  new CoupledSpringChain([{ stiffness: 155, damping: 8.5, gain: 1.1, limit: 1.0 }]),
+      };
+      this.prev = { headYaw: 0, headPitch: 0, headRoll: 0, bodyRoll: 0, gazeX: 0, gazeY: 0, eyeOpen: 1 };
+    }
+    update(dtRaw, p) {
+      const dt = clamp(dtRaw, 0.001, 0.04);
+      const gain = p.physicsGain ?? 1;
+      const dYaw   = (p.headYaw - this.prev.headYaw) / dt;
+      const dPitch = (p.headPitch - this.prev.headPitch) / dt;
+      const dRoll  = (p.headRoll - this.prev.headRoll) / dt;
+      const dBody  = (p.bodyRoll - this.prev.bodyRoll) / dt;
+      const dGazeX = (p.gazeX - this.prev.gazeX) / dt;
+      const dGazeY = (p.gazeY - this.prev.gazeY) / dt;
+      const avgEye = 0.5 * (p.eyeOpenL + p.eyeOpenR);
+      const dBlink = (avgEye - this.prev.eyeOpen) / dt;
+
+      this.prev = { headYaw: p.headYaw, headPitch: p.headPitch, headRoll: p.headRoll, bodyRoll: p.bodyRoll, gazeX: p.gazeX, gazeY: p.gazeY, eyeOpen: avgEye };
+
+      const headForceX = clamp((-dYaw * 0.020 - dRoll * 0.032 - p.headRoll * 0.048) * gain, -1.6, 1.6);
+      const headForceY = clamp((-dPitch * 0.018 - dYaw * 0.008 - p.headPitch * 0.018) * gain, -1.4, 1.4);
+      const bodyForceX = clamp((-dBody * 0.036 - p.bodyRoll * 0.075 - dYaw * 0.010) * gain, -1.6, 1.6);
+      const jellyX = clamp((dGazeX * 0.09 + dYaw * 0.006) * gain, -1.2, 1.2);
+      const jellyY = clamp((dGazeY * 0.09 + dPitch * 0.006 - dBlink * 0.05) * gain, -1.2, 1.2);
+      const lashF  = clamp((-dBlink * 0.11) * gain, -1.2, 1.2);
+
+      // Fixed 120Hz sub-stepping for monitor-refresh consistency
+      const subSteps = 2;
+      const subDt = dt / subSteps;
+      for (let s = 0; s < subSteps; s++) {
+        this.chains.bangs.step(subDt, headForceX);
+        this.chains.sideHair.step(subDt, headForceX);
+        this.chains.backHair.step(subDt, headForceX * 0.9 + bodyForceX * 0.35);
+        this.chains.ahoge.step(subDt, headForceX * 1.15 + headForceY * 0.55);
+        this.chains.headAcc.step(subDt, headForceX * 0.75 + headForceY * 0.45);
+        this.chains.skirt.step(subDt, bodyForceX);
+        this.chains.prop.step(subDt, headForceX * 0.45 + bodyForceX * 0.95);
+        this.chains.eyeJellyX.step(subDt, jellyX);
+        this.chains.eyeJellyY.step(subDt, jellyY);
+        this.chains.lashBuzz.step(subDt, lashF);
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 4. Clean-Room WebGL2 2.5D Puppet Renderer
+   * ------------------------------------------------------------------ */
+  const VERT_SRC = `#version 300 es
+    precision highp float;
+    layout(location = 0) in vec2 a_pos;
+    layout(location = 1) in vec2 a_uv;
+    uniform vec2 u_canvasSize;
+    uniform vec2 u_viewSize;
+    uniform float u_zoom;
+    uniform vec2 u_pan;
+    out vec2 v_uv;
+    void main() {
+      float aspectCanvas = u_canvasSize.x / u_canvasSize.y;
+      float aspectView = u_viewSize.x / max(u_viewSize.y, 1.0);
+      float baseFitY = min(0.95, (aspectView / aspectCanvas) * 0.96);
+      float scaleY = baseFitY * u_zoom;
+      float scaleX = scaleY * (aspectCanvas / aspectView);
+      vec2 norm = (a_pos / u_canvasSize) * 2.0 - 1.0;
+      norm.y = -norm.y;
+      vec2 clip = vec2(norm.x * scaleX, norm.y * scaleY - 0.03) + u_pan;
+      gl_Position = vec4(clip, 0.0, 1.0);
+      v_uv = a_uv;
+    }
+  `;
+
+  const FRAG_SRC = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    uniform sampler2D u_tex;
+    uniform float u_alpha;
+    uniform int u_mode; // 0: normal, 1: mask write, 2: cast shadow, 3: blush overlay, 4: emissive glow
+    uniform vec3 u_tint;
+    uniform vec2 u_blushL;
+    uniform vec2 u_blushR;
+    uniform float u_blushStrength;
+    out vec4 fragColor;
+    void main() {
+      vec4 tex = texture(u_tex, v_uv);
+      if (u_mode == 1) {
+        if (tex.a < 0.08) discard;
+        fragColor = vec4(tex.rgb * u_alpha, tex.a * u_alpha);
+        return;
+      }
+      if (u_mode == 2) {
+        // Soft forehead shadow projected from bangs
+        float a = tex.a * u_alpha;
+        if (a < 0.01) discard;
+        fragColor = vec4(u_tint * a, a);
+        return;
+      }
+      if (u_mode == 3) {
+        // Soft coral anime cheek blush masked onto face_skin
+        if (tex.a < 0.05) discard;
+        float dL = length((v_uv - u_blushL) * vec2(1.0, 1.65));
+        float dR = length((v_uv - u_blushR) * vec2(1.0, 1.65));
+        float bL = smoothstep(0.24, 0.02, dL);
+        float bR = smoothstep(0.24, 0.02, dR);
+        float b = clamp((bL + bR) * u_blushStrength * 0.56, 0.0, 0.65);
+        vec3 col = mix(tex.rgb, vec3(0.98, 0.42, 0.48) * tex.a, b);
+        fragColor = vec4(col * u_alpha, tex.a * u_alpha);
+        return;
+      }
+      if (u_mode == 4) {
+        float a = tex.a * u_alpha;
+        if (a < 0.01) discard;
+        vec3 boosted = tex.rgb + u_tint * a * 0.55;
+        fragColor = vec4(boosted * u_alpha, a);
+        return;
+      }
+      fragColor = vec4(tex.rgb * u_alpha, tex.a * u_alpha);
+    }
+  `;
+
+  const WIRE_VERT = `#version 300 es
+    precision highp float;
+    layout(location = 0) in vec2 a_pos;
+    uniform vec2 u_canvasSize;
+    uniform vec2 u_viewSize;
+    uniform float u_zoom;
+    uniform vec2 u_pan;
+    void main() {
+      float aspectCanvas = u_canvasSize.x / u_canvasSize.y;
+      float aspectView = u_viewSize.x / max(u_viewSize.y, 1.0);
+      float baseFitY = min(0.95, (aspectView / aspectCanvas) * 0.96);
+      float scaleY = baseFitY * u_zoom;
+      float scaleX = scaleY * (aspectCanvas / aspectView);
+      vec2 norm = (a_pos / u_canvasSize) * 2.0 - 1.0;
+      norm.y = -norm.y;
+      gl_Position = vec4(vec2(norm.x * scaleX, norm.y * scaleY - 0.03) + u_pan, 0.0, 1.0);
+    }
+  `;
+  const WIRE_FRAG = `#version 300 es
+    precision highp float;
+    uniform vec4 u_color;
+    out vec4 fragColor;
+    void main() { fragColor = u_color; }
+  `;
+
+  function compileProgram(gl, vsSrc, fsSrc) {
+    const compile = (type, src) => {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        throw new Error(gl.getShaderInfoLog(sh) || 'Shader compile error');
+      }
+      return sh;
+    };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      throw new Error(gl.getProgramInfoLog(prog) || 'Program link error');
+    }
+    return prog;
+  }
+
+  class StageEngine {
+    constructor(canvas, rig) {
+      this.canvas = canvas;
+      this.rig = rig;
+      this.gl = canvas.getContext('webgl2', {
+        alpha: true, antialias: true, stencil: true,
+        premultipliedAlpha: true, preserveDrawingBuffer: true,
+      });
+      if (!this.gl) throw new Error('WebGL2 is required');
+
+      const gl = this.gl;
+      this.prog = compileProgram(gl, VERT_SRC, FRAG_SRC);
+      this.wireProg = compileProgram(gl, WIRE_VERT, WIRE_FRAG);
+      this.u = {
+        canvasSize: gl.getUniformLocation(this.prog, 'u_canvasSize'),
+        viewSize: gl.getUniformLocation(this.prog, 'u_viewSize'),
+        zoom: gl.getUniformLocation(this.prog, 'u_zoom'),
+        pan: gl.getUniformLocation(this.prog, 'u_pan'),
+        tex: gl.getUniformLocation(this.prog, 'u_tex'),
+        alpha: gl.getUniformLocation(this.prog, 'u_alpha'),
+        mode: gl.getUniformLocation(this.prog, 'u_mode'),
+        tint: gl.getUniformLocation(this.prog, 'u_tint'),
+        blushL: gl.getUniformLocation(this.prog, 'u_blushL'),
+        blushR: gl.getUniformLocation(this.prog, 'u_blushR'),
+        blushStrength: gl.getUniformLocation(this.prog, 'u_blushStrength'),
+      };
+      this.wu = {
+        canvasSize: gl.getUniformLocation(this.wireProg, 'u_canvasSize'),
+        viewSize: gl.getUniformLocation(this.wireProg, 'u_viewSize'),
+        zoom: gl.getUniformLocation(this.wireProg, 'u_zoom'),
+        pan: gl.getUniformLocation(this.wireProg, 'u_pan'),
+        color: gl.getUniformLocation(this.wireProg, 'u_color'),
+      };
+
+      this.layers = [];
+      this.layerById = new Map();
+      this.stencilIdMap = new Map();
+      this.zoom = 1.02;
+      this.panX = 0;
+      this.panY = 0;
+      this.wireframe = false;
+      this.selectedLayerId = null;
+      this.ready = false;
+
+      // Pre-create reusable VBO for pivot crosshair
+      this.gizmoVao = gl.createVertexArray();
+      this.gizmoVbo = gl.createBuffer();
+    }
+
+    async init(texturesB64) {
+      const gl = this.gl;
+      const sorted = [...this.rig.layers].sort((a, b) => a.order - b.order);
+      let nextStencil = 1;
+
+      const loadImg = (src) => new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+
+      const images = await Promise.all(sorted.map((l) => loadImg(texturesB64[l.id])));
+
+      sorted.forEach((def, i) => {
+        const img = images[i];
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+
+        const cols = def.grid?.[0] || 8;
+        const rows = def.grid?.[1] || 8;
+        const vertCount = (cols + 1) * (rows + 1);
+        const basePos = new Float32Array(vertCount * 2);
+        const dynPos  = new Float32Array(vertCount * 2);
+        const uvs     = new Float32Array(vertCount * 2);
+
+        let ptr = 0;
+        for (let r = 0; r <= rows; r++) {
+          const v = r / rows;
+          for (let c = 0; c <= cols; c++) {
+            const u = c / cols;
+            basePos[ptr]     = def.bounds.x + u * def.bounds.w;
+            basePos[ptr + 1] = def.bounds.y + v * def.bounds.h;
+            uvs[ptr]         = u;
+            uvs[ptr + 1]     = v;
+            ptr += 2;
+          }
+        }
+        dynPos.set(basePos);
+
+        const triIndices = [];
+        const lineIndices = [];
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const i00 = r * (cols + 1) + c;
+            const i10 = i00 + 1;
+            const i01 = i00 + (cols + 1);
+            const i11 = i01 + 1;
+            triIndices.push(i00, i10, i01, i10, i11, i01);
+            lineIndices.push(i00, i10, i00, i01, i10, i01);
+            if (c === cols - 1) lineIndices.push(i10, i11);
+            if (r === rows - 1) lineIndices.push(i01, i11);
+          }
+        }
+
+        const vao = gl.createVertexArray();
+        gl.bindVertexArray(vao);
+
+        const posBuf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, dynPos, gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+        const uvBuf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, uvs, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(1);
+        gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
+
+        const ibo = gl.createBuffer();
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(triIndices), gl.STATIC_DRAW);
+
+        const wireIbo = gl.createBuffer();
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, wireIbo);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(lineIndices), gl.STATIC_DRAW);
+        gl.bindVertexArray(null);
+
+        // Assign stencil ref if any other layer clips to this layer or casts shadow on it
+        const isMaskProvider = sorted.some((o) => o.clipMask === def.id || o.castShadowOn === def.id);
+        const stencilRef = isMaskProvider ? nextStencil++ : 0;
+        if (stencilRef) this.stencilIdMap.set(def.id, stencilRef);
+
+        const runtimeLayer = {
+          def,
+          visible: def.visible !== false,
+          opacity: def.opacity ?? 1,
+          tex, vao, posBuf, ibo, wireIbo,
+          triCount: triIndices.length,
+          lineCount: lineIndices.length,
+          cols, rows, basePos, dynPos,
+          stencilRef,
+        };
+        this.layers.push(runtimeLayer);
+        this.layerById.set(def.id, runtimeLayer);
+      });
+
+      this.ready = true;
+    }
+
+    canvasToScreen(cx, cy) {
+      const w = this.canvas.clientWidth || 1;
+      const h = this.canvas.clientHeight || 1;
+      const aspectCanvas = CANVAS_W / CANVAS_H;
+      const aspectView = w / h;
+      const baseFitY = Math.min(0.95, (aspectView / aspectCanvas) * 0.96);
+      const scaleY = baseFitY * this.zoom;
+      const scaleX = scaleY * (aspectCanvas / aspectView);
+      const nx = (cx / CANVAS_W) * 2 - 1;
+      const ny = -((cy / CANVAS_H) * 2 - 1);
+      const clipX = nx * scaleX + this.panX;
+      const clipY = ny * scaleY - 0.03 + this.panY;
+      return [(clipX * 0.5 + 0.5) * w, (0.5 - clipY * 0.5) * h];
+    }
+
+    screenToCanvas(sx, sy) {
+      const w = this.canvas.clientWidth || 1;
+      const h = this.canvas.clientHeight || 1;
+      const aspectCanvas = CANVAS_W / CANVAS_H;
+      const aspectView = w / h;
+      const baseFitY = Math.min(0.95, (aspectView / aspectCanvas) * 0.96);
+      const scaleY = baseFitY * this.zoom;
+      const scaleX = scaleY * (aspectCanvas / aspectView);
+      const clipX = (sx / w) * 2 - 1;
+      const clipY = 1 - (sy / h) * 2;
+      const nx = (clipX - this.panX) / scaleX;
+      const ny = (clipY + 0.03 - this.panY) / scaleY;
+      return [(nx * 0.5 + 0.5) * CANVAS_W, (0.5 - ny * 0.5) * CANVAS_H];
+    }
+
+    /**
+     * Unified Body -> Neck -> Head Forward Kinematics (zero head-neck seam)
+     */
+    makeKinematics(p, phys) {
+      const sk = this.rig.skeleton;
+      const torsoPx = [sk.torsoAnchor[0] * CANVAS_W, sk.torsoAnchor[1] * CANVAS_H];
+      const neckPx  = [sk.neckAnchor[0] * CANVAS_W, sk.neckAnchor[1] * CANVAS_H];
+      const headPx  = [sk.headAnchor[0] * CANVAS_W, sk.headAnchor[1] * CANVAS_H];
+
+      const bodyRollRad = (p.bodyRoll * Math.PI) / 180;
+      const cosBR = Math.cos(bodyRollRad), sinBR = Math.sin(bodyRollRad);
+      const breathLift = -p.breath * (CANVAS_H * 0.0042);
+      const bodyShiftX = p.bodyYaw * (CANVAS_W * 0.0014);
+
+      const evalBody = (x, y) => {
+        const upperWeight = smoothstep(torsoPx[1] + CANVAS_H * 0.12, neckPx[1] - CANVAS_H * 0.05, y);
+        const dx = x - torsoPx[0];
+        const dy = y - torsoPx[1];
+        const rx = torsoPx[0] + (dx * cosBR - dy * sinBR);
+        const ry = torsoPx[1] + (dx * sinBR + dy * cosBR);
+        return [
+          lerp(x, rx, upperWeight) + bodyShiftX * upperWeight,
+          lerp(y, ry, upperWeight) + breathLift * upperWeight,
+        ];
+      };
+
+      const neckOriginLive = evalBody(neckPx[0], neckPx[1]);
+      const yawRad   = (p.headYaw * Math.PI) / 180;
+      const pitchRad = (p.headPitch * Math.PI) / 180;
+      const rollRad  = ((p.headRoll + p.bodyRoll * 0.55) * Math.PI) / 180;
+      const cosHR = Math.cos(rollRad), sinHR = Math.sin(rollRad);
+
+      const evalNeck = (bx, by) => {
+        // 3-tier smooth transition from neck base to head anchor
+        const t = smoothstep(neckOriginLive[1] + CANVAS_H * 0.015, headPx[1], by);
+        const swayX = Math.sin(yawRad) * CANVAS_W * 0.012 * t * t;
+        const swayY = Math.sin(pitchRad) * CANVAS_H * 0.006 * t;
+        const rPart = rollRad * 0.45 * t;
+        const cR = Math.cos(rPart), sR = Math.sin(rPart);
+        const dx = bx - neckOriginLive[0];
+        const dy = by - neckOriginLive[1];
+        return [
+          neckOriginLive[0] + dx * cR - dy * sR + swayX,
+          neckOriginLive[1] + dx * sR + dy * cR + swayY,
+        ];
+      };
+
+      const headBodyPos = evalBody(headPx[0], headPx[1]);
+      const liveHead = evalNeck(headBodyPos[0], headBodyPos[1]);
+
+      // Clean Spherical 2.5D Head Transform: skull stays anchored while features shift inside the face oval
+      const evalHead = (x, y, parallaxX = 0.5, parallaxY = 0.5, depthScale = 0.5) => {
+        const dx = x - headPx[0];
+        const dy = y - headPx[1];
+        const foreshorten = 1 - (1 - Math.cos(yawRad)) * 0.22 * depthScale;
+        const px = dx * foreshorten + Math.sin(yawRad) * CANVAS_W * 0.032 * parallaxX;
+        const py = dy * (1 - (1 - Math.cos(pitchRad)) * 0.16) + Math.sin(pitchRad) * CANVAS_H * 0.024 * parallaxY;
+        return [
+          liveHead[0] + (px * cosHR - py * sinHR),
+          liveHead[1] + (px * sinHR + py * cosHR),
+        ];
+      };
+
+      const rotAround = (x, y, px, py, ang) => {
+        const c = Math.cos(ang), s = Math.sin(ang);
+        const dx = x - px, dy = y - py;
+        return [px + dx * c - dy * s, py + dx * s + dy * c];
+      };
+
+      return { torsoPx, neckPx, headPx, liveHead, yawRad, pitchRad, rollRad, bodyRollRad, evalBody, evalNeck, evalHead, rotAround, phys };
+    }
+
+    /**
+     * Generic role-based vertex deformer for any character rig (True Angular Pendulum + Spherical Head)
+     */
+    deformLayer(layer, p, k) {
+      const { def, cols, rows, basePos, dynPos } = layer;
+      const role = def.role || 'static';
+      const amp = def.physics?.amplitude ?? 1.0;
+      const pivX = def.pivot[0] * CANVAS_W;
+      const pivY = def.pivot[1] * CANVAS_H;
+      const ch = k.phys.chains;
+      const wB = def.bounds.w || 1;
+      const hB = def.bounds.h || 1;
+
+      const isLeftEye  = role.endsWith('_left');
+      const eyeOpen    = isLeftEye ? p.eyeOpenL : p.eyeOpenR;
+      const eyeSmile   = isLeftEye ? p.eyeSmileL : p.eyeSmileR;
+      const jellyX     = ch.eyeJellyX.get(0) * CANVAS_W * 0.006;
+      const jellyY     = ch.eyeJellyY.get(0) * CANVAS_H * 0.006;
+
+      // Pre-evaluate shoulder anchor once for rigid arm attachment (zero forearm split!)
+      const liveShoulder = (role === 'arm_left' || role === 'arm_right') ? k.evalBody(pivX, pivY) : null;
+
+      let ptr = 0;
+      for (let r = 0; r <= rows; r++) {
+        const v = r / rows;
+        for (let c = 0; c <= cols; c++) {
+          const u = c / cols;
+          let x = basePos[ptr];
+          let y = basePos[ptr + 1];
+
+          // --- BODY & OUTFIT ---
+          if (role === 'torso_neck' || role === 'neck_shadow') {
+            const b = k.evalBody(x, y);
+            const n = k.evalNeck(b[0], b[1]);
+            x = n[0]; y = n[1];
+            if (role === 'neck_shadow') {
+              x += Math.sin(k.yawRad) * CANVAS_W * 0.010;
+              y += Math.sin(k.pitchRad) * CANVAS_H * 0.009;
+            }
+          } else if (role === 'arm_left' || role === 'arm_right') {
+            const side = role === 'arm_left' ? 1 : -1;
+            const swing = k.bodyRollRad * 0.72 + (p.breath * 0.026 * side + ch.prop.get(0) * 0.030) * amp;
+            const pt = k.rotAround(x, y, pivX, pivY, swing);
+            x = liveShoulder[0] + (pt[0] - pivX);
+            y = liveShoulder[1] + (pt[1] - pivY);
+          } else if (role === 'garment_outer') {
+            const b = k.evalBody(x, y);
+            const breathExpand = 1 + p.breath * 0.014;
+            x = pivX + (b[0] - pivX) * breathExpand + Math.sin(k.yawRad) * CANVAS_W * 0.005;
+            y = b[1];
+          } else if (role === 'garment_skirt') {
+            const s1 = ch.skirt.get(0) * amp;
+            const s2 = ch.skirt.get(1) * amp;
+            const ang = clamp((s1 * 0.55 + s2 * 0.45) * 0.095 * v * v, -0.13, 0.13);
+            const rp = k.rotAround(x, y, pivX, pivY, -ang);
+            const flare = (u - 0.5) * Math.abs(ang) * wB * 0.18 * v;
+            const b = k.evalBody(rp[0] + flare, rp[1]);
+            x = b[0]; y = b[1];
+          } else if (role === 'dangling_prop' || role === 'rear_prop') {
+            const p1 = ch.prop.get(0) * amp;
+            const p2 = ch.prop.get(1) * amp;
+            // Pure pendulum rotation around knot/root -> preserves ribbon symmetry & proportions!
+            const ang = clamp((p1 * 0.55 + p2 * 0.45) * 0.15 * v, -0.21, 0.21);
+            const rp = k.rotAround(x, y, pivX, pivY, -ang);
+            const b = k.evalBody(rp[0], rp[1]);
+            x = b[0]; y = b[1];
+          }
+          // --- HAIR & HEAD ACCESSORIES (Angular Pendulum around root pivot = zero stretchy shear!) ---
+          else if (role === 'back_hair') {
+            const h1 = ch.backHair.get(0) * amp;
+            const h2 = ch.backHair.get(1) * amp;
+            const h3 = ch.backHair.get(2) * amp;
+            const ang = clamp((h1 * 0.45 + h2 * 0.35 + h3 * 0.2) * 0.11 * v * v, -0.14, 0.14);
+            const rp = k.rotAround(x, y, pivX, pivY, -ang);
+            const pt = k.evalHead(rp[0], rp[1], -0.24, -0.18, 0.35);
+            x = pt[0]; y = pt[1];
+          } else if (role === 'side_hair_left' || role === 'side_hair_right') {
+            const s1 = ch.sideHair.get(0) * amp;
+            const s2 = ch.sideHair.get(1) * amp;
+            // Gentle curved lock sway (clamped so side locks frame cheeks cleanly and never slash across eyes!)
+            const ang = clamp((s1 * 0.55 + s2 * 0.45) * 0.095 * v * v, -0.12, 0.12);
+            const rp = k.rotAround(x, y, pivX, pivY, -ang);
+            const pt = k.evalHead(rp[0], rp[1], 0.14, 0.18, 0.45);
+            x = pt[0]; y = pt[1];
+          } else if (role === 'front_bangs') {
+            const b1 = ch.bangs.get(0) * amp;
+            const b2 = ch.bangs.get(1) * amp;
+            const ang = clamp((b1 * 0.6 + b2 * 0.4) * 0.068 * v * v, -0.09, 0.09);
+            const rp = k.rotAround(x, y, pivX, pivY, -ang);
+            const pt = k.evalHead(rp[0], rp[1], 0.32, 0.30, 0.55);
+            x = pt[0]; y = pt[1];
+          } else if (role === 'ahoge') {
+            const a1 = ch.ahoge.get(0) * amp;
+            // Pure spring-antenna rotation around root -> preserves ahoge curve, NEVER stretches into a stick!
+            const flex = smoothstep(1.0, 0.08, v);
+            const ang = clamp(a1 * 0.18 * (0.45 + 0.55 * flex), -0.24, 0.24);
+            const rp = k.rotAround(x, y, pivX, pivY, ang);
+            const pt = k.evalHead(rp[0], rp[1], 0.18, 0.15, 0.35);
+            x = pt[0]; y = pt[1];
+          } else if (role === 'head_accessory_left' || role === 'head_accessory_right') {
+            const a1 = ch.headAcc.get(0) * amp;
+            const ang = clamp(a1 * 0.08, -0.12, 0.12);
+            const rp = k.rotAround(x, y, pivX, pivY, ang);
+            const pt = k.evalHead(rp[0], rp[1], 0.26, 0.22, 0.5);
+            x = pt[0]; y = pt[1];
+          }
+          // --- SKULL, EARS & NOSE (Coherent Spherical Parallax -> Ears stay attached, eyes stay inside face!) ---
+          else if (role === 'ear_left' || role === 'ear_right') {
+            // Subtle opposite parallax (-0.22 vs skull +0.10 = ~4-5px relative tuck, never detaches or disappears!)
+            const pt = k.evalHead(x, y, -0.22, 0.08, 0.35);
+            x = pt[0]; y = pt[1];
+          } else if (role === 'face_skin') {
+            // Subtle cheek puff & jaw follow on mouth open; skull anchored firmly near head axis (+0.10)
+            const cheekZone = smoothstep(0.45, 0.76, v) * smoothstep(0.95, 0.72, v);
+            const sideEdge = (u - 0.5) * 2;
+            x += Math.sign(sideEdge) * Math.pow(Math.abs(sideEdge), 1.4) * cheekZone * p.cheekPuff * wB * 0.065;
+            y += smoothstep(0.7, 1.0, v) * p.mouthOpen * hB * 0.018;
+            const pt = k.evalHead(x, y, 0.10, 0.12, 0.42);
+            x = pt[0]; y = pt[1];
+          } else if (role === 'nose') {
+            // Highest positive depth parallax on front face center
+            const pt = k.evalHead(x, y, 0.86, 0.62, 0.55);
+            x = pt[0]; y = pt[1];
+          }
+          // --- 7-LAYER JELLY EYES (Stay cleanly inside face oval with gentle far-eye foreshortening!) ---
+          else if (role.startsWith('eye_sclera_')) {
+            const openClamped = clamp(eyeOpen, 0.02, 1.18);
+            const lidCenter = pivY + hB * 0.16;
+            y = lidCenter + (y - lidCenter) * openClamped;
+            const arch = Math.sin(u * Math.PI);
+            y -= eyeSmile * arch * hB * 0.18 * v;
+            const pt = k.evalHead(x, y, 0.54, 0.48, 0.62);
+            x = pt[0]; y = pt[1];
+          } else if (role.startsWith('eye_iris_') || role.startsWith('eye_glint_') || role.startsWith('eye_fx_')) {
+            const isGlint = role.startsWith('eye_glint_');
+            const gScaleX = CANVAS_W * (isGlint ? 0.011 : 0.0095);
+            const gScaleY = CANVAS_H * (isGlint ? 0.0075 : 0.0065);
+            const jMult   = isGlint ? 1.35 : 0.55;
+            const pulse   = 1 + p.eyeFx * 0.05;
+            x = pivX + (x - pivX) * pulse + p.gazeX * gScaleX + jellyX * jMult;
+            y = pivY + (y - pivY) * pulse + p.gazeY * gScaleY + jellyY * jMult;
+            const pt = k.evalHead(x, y, 0.56, 0.48, 0.62);
+            x = pt[0]; y = pt[1];
+          } else if (role.startsWith('eye_lash_upper_')) {
+            const openClamped = clamp(eyeOpen, 0.04, 1.18);
+            const drop = (1 - openClamped) * hB * 0.92;
+            const arch = Math.sin(u * Math.PI);
+            const smileArc = -eyeSmile * arch * hB * 0.24;
+            const outerWing = isLeftEye ? u : (1 - u);
+            const buzz = ch.lashBuzz.get(0) * outerWing * outerWing * hB * 0.16;
+            y += drop + smileArc + buzz;
+            const pt = k.evalHead(x, y, 0.58, 0.50, 0.62);
+            x = pt[0]; y = pt[1];
+          } else if (role.startsWith('eye_lash_lower_')) {
+            const arch = Math.sin(u * Math.PI);
+            y -= eyeSmile * arch * hB * 0.55;
+            const pt = k.evalHead(x, y, 0.55, 0.48, 0.62);
+            x = pt[0]; y = pt[1];
+          } else if (role.startsWith('eye_lid_crease_')) {
+            y += (1 - clamp(eyeOpen, 0.1, 1.15)) * hB * 1.15 - eyeSmile * hB * 0.15;
+            const pt = k.evalHead(x, y, 0.56, 0.50, 0.62);
+            x = pt[0]; y = pt[1];
+          } else if (role.startsWith('eye_closed_')) {
+            const arch = Math.sin(u * Math.PI);
+            y -= eyeSmile * arch * hB * 0.18;
+            const pt = k.evalHead(x, y, 0.57, 0.48, 0.62);
+            x = pt[0]; y = pt[1];
+          }
+          // --- AIUEO MOUTH ---
+          else if (role === 'mouth_interior' || role === 'mouth_open_rim' || role === 'mouth_tongue' || role === 'mouth_teeth') {
+            const openAmt = clamp(p.mouthOpen, 0.02, 1.1);
+            const widthScale = clamp(1 + p.mouthForm * 0.22 - p.mouthRound * 0.36, 0.58, 1.28);
+            const heightScale = clamp(0.18 + openAmt * 1.05, 0.15, 1.28);
+            const dx = (x - pivX) * widthScale + p.mouthX * wB * 0.14;
+            let dy = (y - pivY) * (role === 'mouth_teeth' ? lerp(0.55, 0.85, openAmt) : heightScale);
+            const edge = Math.pow(Math.abs(u - 0.5) * 2, 1.6);
+            dy -= p.mouthForm * edge * hB * 0.24;
+            if (role === 'mouth_tongue') dy += (1 - openAmt) * hB * 0.18;
+            const pt = k.evalHead(pivX + dx, pivY + dy, 0.64, 0.52, 0.58);
+            x = pt[0]; y = pt[1];
+          } else if (role === 'mouth_round_o') {
+            const s = 0.65 + clamp(p.mouthOpen, 0, 1) * 0.45;
+            const dx = (x - pivX) * (0.85 + (1 - p.mouthRound) * 0.2) + p.mouthX * wB * 0.14;
+            const dy = (y - pivY) * s;
+            const pt = k.evalHead(pivX + dx, pivY + dy, 0.64, 0.52, 0.58);
+            x = pt[0]; y = pt[1];
+          } else if (role === 'mouth_closed') {
+            const widthScale = clamp(1 + p.mouthForm * 0.14 - p.mouthRound * 0.22, 0.72, 1.18);
+            const dx = (x - pivX) * widthScale + p.mouthX * wB * 0.12;
+            const edge = Math.pow(Math.abs(u - 0.5) * 2, 1.5);
+            const dy = (y - pivY) - p.mouthForm * edge * hB * 0.45;
+            const pt = k.evalHead(pivX + dx, pivY + dy, 0.64, 0.52, 0.58);
+            x = pt[0]; y = pt[1];
+          }
+          // --- BROWS ---
+          else if (role === 'brow_left' || role === 'brow_right') {
+            const side = role === 'brow_left' ? 1 : -1;
+            const centeredU = (u - 0.5) * 2;
+            const arch = Math.sin(u * Math.PI);
+            y += -p.browY * hB * 0.65 + centeredU * side * p.browTilt * hB * 0.42 - arch * p.browArch * hB * 0.35;
+            const pt = k.evalHead(x, y, 0.58, 0.54, 0.62);
+            x = pt[0]; y = pt[1];
+          }
+          // --- FALLBACK HEAD LAYER ---
+          else {
+            const pt = k.evalHead(x, y, 0.35, 0.35, 0.5);
+            x = pt[0]; y = pt[1];
+          }
+
+          dynPos[ptr] = x;
+          dynPos[ptr + 1] = y;
+          ptr += 2;
+        }
+      }
+
+      const gl = this.gl;
+      gl.bindBuffer(gl.ARRAY_BUFFER, layer.posBuf);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, dynPos);
+    }
+
+    computeDynamicAlpha(layer, p) {
+      if (!layer.visible) return 0;
+      const role = layer.def.role || '';
+      const base = layer.opacity;
+      const isLeft = role.endsWith('_left');
+      const eyeOpen = isLeft ? p.eyeOpenL : p.eyeOpenR;
+
+      if (role.startsWith('eye_closed_')) {
+        return base * smoothstep(0.26, 0.10, eyeOpen);
+      }
+      if (role.startsWith('eye_sclera_') || role.startsWith('eye_iris_') || role.startsWith('eye_glint_') || role.startsWith('eye_lash_upper_') || role.startsWith('eye_lash_lower_') || role.startsWith('eye_lid_crease_')) {
+        return base * smoothstep(0.08, 0.24, eyeOpen);
+      }
+      if (role.startsWith('eye_fx_')) {
+        return base * smoothstep(0.12, 0.26, eyeOpen) * clamp(p.eyeFx, 0, 1);
+      }
+      if (role === 'mouth_closed') {
+        const closedW = smoothstep(0.22, 0.05, p.mouthOpen) * (1 - p.mouthRound * 0.72);
+        return base * closedW;
+      }
+      if (role === 'mouth_round_o') {
+        const roundW = smoothstep(0.28, 0.78, p.mouthRound) * smoothstep(0.05, 0.20, Math.max(p.mouthOpen, p.mouthRound * 0.5));
+        return base * roundW;
+      }
+      if (role === 'mouth_interior' || role === 'mouth_open_rim' || role === 'mouth_tongue' || role === 'mouth_teeth') {
+        const openW = smoothstep(0.08, 0.22, p.mouthOpen) * (1 - smoothstep(0.55, 0.92, p.mouthRound));
+        return base * openW;
+      }
+      return base;
+    }
+
+    drawMesh(layer, alpha, mode = 0, tint = [0.22, 0.28, 0.48], blushStrength = 0) {
+      if (alpha <= 0.004) return;
+      const gl = this.gl;
+      gl.useProgram(this.prog);
+      gl.uniform2f(this.u.canvasSize, CANVAS_W, CANVAS_H);
+      gl.uniform2f(this.u.viewSize, this.canvas.width, this.canvas.height);
+      gl.uniform1f(this.u.zoom, this.zoom);
+      gl.uniform2f(this.u.pan, this.panX, this.panY);
+      gl.uniform1f(this.u.alpha, alpha);
+      gl.uniform1i(this.u.mode, mode);
+      gl.uniform3f(this.u.tint, tint[0], tint[1], tint[2]);
+      gl.uniform2f(this.u.blushL, 0.74, 0.63);
+      gl.uniform2f(this.u.blushR, 0.26, 0.63);
+      gl.uniform1f(this.u.blushStrength, blushStrength);
+
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, layer.tex);
+      gl.uniform1i(this.u.tex, 0);
+
+      gl.bindVertexArray(layer.vao);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, layer.ibo);
+      gl.drawElements(gl.TRIANGLES, layer.triCount, gl.UNSIGNED_SHORT, 0);
+    }
+
+    render(p, phys) {
+      if (!this.ready) return;
+      const gl = this.gl;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dw = Math.max(1, Math.round(this.canvas.clientWidth * dpr));
+      const dh = Math.max(1, Math.round(this.canvas.clientHeight * dpr));
+      if (this.canvas.width !== dw || this.canvas.height !== dh) {
+        this.canvas.width = dw;
+        this.canvas.height = dh;
+      }
+
+      gl.viewport(0, 0, dw, dh);
+      gl.clearStencil(0);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+      const k = this.makeKinematics(p, phys);
+      for (const layer of this.layers) {
+        this.deformLayer(layer, p, k);
+      }
+
+      // Collect shadow casters and anime over-bang translucent passes
+      const bangsShadowCasters = this.layers.filter((l) => l.def.castShadowOn && l.visible);
+      const overBangPasses = this.layers.filter((l) => l.def.overBangAlpha > 0 && l.visible);
+
+      for (const layer of this.layers) {
+        const alpha = this.computeDynamicAlpha(layer, p);
+        if (alpha <= 0.004) continue;
+
+        const isMaskProvider = layer.stencilRef > 0;
+        const clipRef = layer.def.clipMask ? (this.stencilIdMap.get(layer.def.clipMask) || 0) : 0;
+
+        if (isMaskProvider) {
+          gl.enable(gl.STENCIL_TEST);
+          gl.stencilMask(0xff);
+          gl.stencilFunc(gl.ALWAYS, layer.stencilRef, 0xff);
+          gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+          const isFace = layer.def.role === 'face_skin';
+          this.drawMesh(layer, alpha, isFace ? 3 : 1, [0, 0, 0], isFace ? p.blush : 0);
+          gl.stencilMask(0x00);
+          gl.disable(gl.STENCIL_TEST);
+
+          // Cast soft forehead shadow right after face_skin stencil is written
+          if (layer.def.role === 'face_skin') {
+            for (const caster of bangsShadowCasters) {
+              if (caster.def.castShadowOn !== layer.def.id) continue;
+              const orig = new Float32Array(caster.dynPos);
+              const shiftX = Math.sin(k.yawRad) * CANVAS_W * 0.008;
+              const shiftY = CANVAS_H * 0.0085 + Math.sin(k.pitchRad) * CANVAS_H * 0.006;
+              for (let i = 0; i < caster.dynPos.length; i += 2) {
+                caster.dynPos[i] += shiftX;
+                caster.dynPos[i + 1] += shiftY;
+              }
+              gl.bindBuffer(gl.ARRAY_BUFFER, caster.posBuf);
+              gl.bufferSubData(gl.ARRAY_BUFFER, 0, caster.dynPos);
+
+              gl.enable(gl.STENCIL_TEST);
+              gl.stencilFunc(gl.EQUAL, layer.stencilRef, 0xff);
+              gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+              this.drawMesh(caster, 0.22, 2, [0.22, 0.25, 0.42], 0);
+              gl.disable(gl.STENCIL_TEST);
+
+              caster.dynPos.set(orig);
+              gl.bindBuffer(gl.ARRAY_BUFFER, caster.posBuf);
+              gl.bufferSubData(gl.ARRAY_BUFFER, 0, caster.dynPos);
+            }
+          }
+        } else if (clipRef > 0) {
+          gl.enable(gl.STENCIL_TEST);
+          gl.stencilMask(0x00);
+          gl.stencilFunc(gl.EQUAL, clipRef, 0xff);
+          gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+          const glow = layer.def.glowColor && p.eyeFx > 0.05;
+          this.drawMesh(layer, alpha, glow ? 4 : 0, layer.def.glowColor || [0.3, 0.8, 1.0], 0);
+          gl.disable(gl.STENCIL_TEST);
+        } else {
+          const isFace = layer.def.role === 'face_skin';
+          const useGlow = Boolean(layer.def.glowColor && p.sparkFx > 0.05);
+          const mode = isFace ? 3 : useGlow ? 4 : 0;
+          this.drawMesh(layer, alpha, mode, layer.def.glowColor || [0.25, 0.78, 1.0], isFace ? p.blush : 0);
+        }
+
+        // Anime convention: Translucent Brows and Upper Lashes over front_bangs
+        if (layer.def.role === 'front_bangs') {
+          for (const over of overBangPasses) {
+            const oa = this.computeDynamicAlpha(over, p) * over.def.overBangAlpha;
+            if (oa > 0.01) this.drawMesh(over, oa, 0);
+          }
+        }
+      }
+
+      // Optional Wireframe Mesh Overlay (premultiplied RGB for crisp non-blown-out lines)
+      if (this.wireframe) {
+        gl.useProgram(this.wireProg);
+        gl.uniform2f(this.wu.canvasSize, CANVAS_W, CANVAS_H);
+        gl.uniform2f(this.wu.viewSize, dw, dh);
+        gl.uniform1f(this.wu.zoom, this.zoom);
+        gl.uniform2f(this.wu.pan, this.panX, this.panY);
+        for (const layer of this.layers) {
+          if (this.computeDynamicAlpha(layer, p) <= 0.02) continue;
+          const isSel = layer.def.id === this.selectedLayerId;
+          const a = isSel ? 0.72 : 0.14;
+          gl.uniform4f(this.wu.color, (isSel ? 0.96 : 0.22) * a, (isSel ? 0.62 : 0.75) * a, (isSel ? 0.07 : 0.97) * a, a);
+          gl.bindVertexArray(layer.vao);
+          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, layer.wireIbo);
+          gl.drawElements(gl.LINES, layer.lineCount, gl.UNSIGNED_SHORT, 0);
+        }
+      }
+
+      // Live Pivot Crosshair Gizmo when Pivot Editor tab is active
+      if (this.selectedLayerId && state.drawerOpen && state.activeTab === 'pivot') {
+        const sel = this.layerById.get(this.selectedLayerId);
+        if (sel) {
+          const px = sel.def.pivot[0] * CANVAS_W;
+          const py = sel.def.pivot[1] * CANVAS_H;
+          const sz = CANVAS_W * 0.028;
+          const verts = new Float32Array([
+            px - sz, py, px + sz, py,
+            px, py - sz, px, py + sz,
+          ]);
+          gl.useProgram(this.wireProg);
+          gl.uniform2f(this.wu.canvasSize, CANVAS_W, CANVAS_H);
+          gl.uniform2f(this.wu.viewSize, dw, dh);
+          gl.uniform1f(this.wu.zoom, this.zoom);
+          gl.uniform2f(this.wu.pan, this.panX, this.panY);
+          gl.uniform4f(this.wu.color, 0.98, 0.62, 0.08, 1.0);
+          gl.bindVertexArray(this.gizmoVao);
+          gl.bindBuffer(gl.ARRAY_BUFFER, this.gizmoVbo);
+          gl.bufferData(gl.ARRAY_BUFFER, verts, gl.DYNAMIC_DRAW);
+          gl.enableVertexAttribArray(0);
+          gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+          gl.drawArrays(gl.LINES, 0, 4);
+        }
+      }
+
+      gl.bindVertexArray(null);
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 5. Ambient Spark / Heart FX 2D Overlay (Original Micro-Particles)
+   * ------------------------------------------------------------------ */
+  class StageFXOverlay {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.sparks = [];
+      this.hearts = [];
+    }
+    spawnHeart(sx, sy) {
+      this.hearts.push({
+        x: sx + (Math.random() - 0.5) * 32,
+        y: sy,
+        vy: -42 - Math.random() * 26,
+        vx: (Math.random() - 0.5) * 20,
+        life: 1.0,
+        size: 7 + Math.random() * 6,
+      });
+    }
+    updateAndDraw(dt, engine, sparkLevel) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = this.canvas.clientWidth || 1;
+      const h = this.canvas.clientHeight || 1;
+      if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
+        this.canvas.width = Math.round(w * dpr);
+        this.canvas.height = Math.round(h * dpr);
+      }
+      const ctx = this.ctx;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      // Electric / Starlight Sparks around head/hairclip when sparkFx > 0.1
+      if (sparkLevel > 0.12 && Math.random() < sparkLevel * 0.42) {
+        const anchor = RIG.fx?.sparkAnchor || RIG.skeleton.headAnchor || [0.5, 0.3];
+        const [sx, sy] = engine.canvasToScreen(
+          (anchor[0] + (Math.random() - 0.5) * 0.34) * CANVAS_W,
+          (anchor[1] + (Math.random() - 0.5) * 0.24) * CANVAS_H
+        );
+        this.sparks.push({
+          x: sx, y: sy,
+          vx: (Math.random() - 0.5) * 65,
+          vy: (Math.random() - 0.5) * 65 - 15,
+          life: 0.45 + Math.random() * 0.35,
+          maxLife: 0.8,
+          isArc: Math.random() < 0.45,
+          color: Math.random() < 0.65 ? '#38bdf8' : '#fbbf24',
+        });
+      }
+
+      for (let i = this.sparks.length - 1; i >= 0; i--) {
+        const s = this.sparks[i];
+        s.life -= dt;
+        if (s.life <= 0) { this.sparks.splice(i, 1); continue; }
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        const a = clamp(s.life / s.maxLife, 0, 1);
+        ctx.save();
+        ctx.globalAlpha = a * 0.9;
+        ctx.strokeStyle = s.color;
+        ctx.fillStyle = s.color;
+        if (s.isArc) {
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(s.x - 8, s.y - 4);
+          ctx.lineTo(s.x - 1, s.y + 3);
+          ctx.lineTo(s.x + 3, s.y - 2);
+          ctx.lineTo(s.x + 10, s.y + 5);
+          ctx.stroke();
+        } else {
+          // 4-point anime sparkle star
+          const r = 4.5 * a + 1.5;
+          ctx.beginPath();
+          ctx.moveTo(s.x, s.y - r);
+          ctx.quadraticCurveTo(s.x, s.y, s.x + r, s.y);
+          ctx.quadraticCurveTo(s.x, s.y, s.x, s.y + r);
+          ctx.quadraticCurveTo(s.x, s.y, s.x - r, s.y);
+          ctx.quadraticCurveTo(s.x, s.y, s.x, s.y - r);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Petting soft blush hearts
+      for (let i = this.hearts.length - 1; i >= 0; i--) {
+        const ht = this.hearts[i];
+        ht.life -= dt * 0.9;
+        if (ht.life <= 0) { this.hearts.splice(i, 1); continue; }
+        ht.x += ht.vx * dt;
+        ht.y += ht.vy * dt;
+        ctx.save();
+        ctx.globalAlpha = clamp(ht.life, 0, 1) * 0.85;
+        ctx.fillStyle = '#fb7185';
+        ctx.translate(ht.x, ht.y);
+        const s = ht.size * 0.1;
+        ctx.scale(s, s);
+        ctx.beginPath();
+        ctx.moveTo(0, 3);
+        ctx.bezierCurveTo(-6, -3, -10, 4, 0, 11);
+        ctx.bezierCurveTo(10, 4, 6, -3, 0, 3);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 6. Real-Time Audio Formant Lip-Sync Engine (Works 100% on file://)
+   * ------------------------------------------------------------------ */
+  class AudioLipSync {
+    constructor() {
+      this.ctx = null;
+      this.analyser = null;
+      this.freqData = null;
+      this.active = false;
+      this.micStream = null;
+      this.fileSource = null;
+      this.level = 0;
+      this.vowel = '—';
+      this.mouthOpen = 0;
+      this.mouthForm = 0.25;
+      this.mouthRound = 0;
+    }
+    ensureContext() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AC();
+        this.analyser = this.ctx.createAnalyser();
+        this.analyser.fftSize = 1024;
+        this.analyser.smoothingTimeConstant = 0.62;
+        this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
+      }
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+    }
+    async startMic() {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        showToast('Mic blocked on file:// - drop an audio file or open via localhost');
+        return false;
+      }
+      try {
+        this.ensureContext();
+        this.stopMic();
+        this.micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const src = this.ctx.createMediaStreamSource(this.micStream);
+        src.connect(this.analyser);
+        this.active = true;
+        return true;
+      } catch {
+        showToast('Mic permission denied - try dropping an MP3/WAV file');
+        return false;
+      }
+    }
+    stopMic() {
+      if (this.micStream) {
+        this.micStream.getTracks().forEach((t) => t.stop());
+        this.micStream = null;
+      }
+      this.active = false;
+    }
+    connectAudioElement(el) {
+      this.ensureContext();
+      if (!this.fileSource) {
+        this.fileSource = this.ctx.createMediaElementSource(el);
+        this.fileSource.connect(this.analyser);
+        this.analyser.connect(this.ctx.destination);
+      }
+      this.active = true;
+    }
+    sample() {
+      if (!this.active || !this.analyser) {
+        this.level *= 0.85;
+        return null;
+      }
+      this.analyser.getByteFrequencyData(this.freqData);
+      const sr = this.ctx.sampleRate || 48000;
+      const binHz = sr / this.analyser.fftSize;
+      const bandEnergy = (lo, hi) => {
+        const b0 = Math.max(0, Math.floor(lo / binHz));
+        const b1 = Math.min(this.freqData.length - 1, Math.ceil(hi / binHz));
+        let sum = 0;
+        for (let i = b0; i <= b1; i++) sum += this.freqData[i];
+        return sum / Math.max(1, (b1 - b0 + 1) * 255);
+      };
+
+      const low  = bandEnergy(180, 620);   // U / O fundamental
+      const mid  = bandEnergy(620, 1750);  // A / E formant
+      const high = bandEnergy(1750, 4200); // I / S brightness
+      const energy = clamp((low * 0.45 + mid * 0.4 + high * 0.25) * 2.4, 0, 1);
+      this.level = lerp(this.level, energy, 0.35);
+
+      if (this.level < 0.08) {
+        this.vowel = '—';
+        this.mouthOpen = lerp(this.mouthOpen, 0, 0.3);
+        this.mouthRound = lerp(this.mouthRound, 0, 0.25);
+        return { open: this.mouthOpen, form: 0.25, round: this.mouthRound, level: this.level, vowel: '—' };
+      }
+
+      let v = 'A';
+      if (high > mid * 1.12 && high > low * 0.9) v = 'I';
+      else if (low > mid * 1.45 && high < 0.16) v = 'U';
+      else if (low > mid * 1.08 && this.level > 0.32) v = 'O';
+      else if (mid > low * 1.05 && high > low * 0.6) v = 'E';
+      this.vowel = v;
+
+      const shape = VOWEL_SHAPES[v];
+      const scale = clamp(this.level * 1.35, 0.15, 1.0);
+      this.mouthOpen  = lerp(this.mouthOpen, shape.mouthOpen * scale, 0.42);
+      this.mouthForm  = lerp(this.mouthForm, shape.mouthForm, 0.3);
+      this.mouthRound = lerp(this.mouthRound, shape.mouthRound * scale, 0.35);
+      return { open: this.mouthOpen, form: this.mouthForm, round: this.mouthRound, level: this.level, vowel: v };
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 7. Application State & Interaction Loop
+   * ------------------------------------------------------------------ */
+  const state = {
+    mode: 'follow', // follow | showcase | audio | manual
+    showcaseStart: 0,
+    lastShowcaseIdx: -1,
+    exprId: EXPRESSIONS[0].id,
+    moodIdx: 0,
+    obsMode: 'stage', // stage | chroma | transparent
+    theme: 'dark',
+    drawerOpen: false,
+    activeTab: 'voice',
+    params: { ...DEFAULT_PARAMS },
+    targetExpr: { ...EXPRESSIONS[0].params },
+    manualVowel: null,
+    pointerNorm: [0, 0],
+    petting: 0,
+    pokeBoost: 0,
+    blinkTimer: 2.6,
+    blinkPhase: 0, // 0 idle, >0 closing/opening
+    draggingPan: false,
+    draggingPivot: false,
+    lastPointer: [0, 0],
+    lastTapAt: 0,
+    recording: false,
+  };
+
+  const glCanvas = document.getElementById('gl-canvas');
+  const fxCanvas = document.getElementById('fx-canvas');
+  const stageRoot = document.getElementById('stage-root');
+  const engine = new StageEngine(glCanvas, RIG);
+  const fx = new StageFXOverlay(fxCanvas);
+  const physics = new PhysicsRack();
+  const audioSync = new AudioLipSync();
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('stage-toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  function applyExpression(id) {
+    const found = EXPRESSIONS.find((e) => e.id === id);
+    if (!found) return;
+    if (state.mode === 'showcase') setMode('follow');
+    state.exprId = found.id;
+    state.targetExpr = { ...DEFAULT_PARAMS, ...found.params };
+    if (state.mode === 'manual') {
+      Object.assign(state.params, state.targetExpr);
+      syncSliderDom();
+    }
+    document.querySelectorAll('#expr-group .pill-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.expr === id);
+    });
+  }
+
+  function setMode(m) {
+    state.mode = m;
+    if (m === 'showcase') {
+      state.showcaseStart = performance.now();
+      state.lastShowcaseIdx = -1;
+    }
+    document.querySelectorAll('#mode-group .pill-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.mode === m);
+    });
+    const cap = document.getElementById('showcase-caption');
+    if (cap) cap.classList.toggle('visible', m === 'showcase');
+    if (m === 'audio' && !state.drawerOpen) {
+      toggleDrawer(true, 'voice');
+    }
+  }
+
+  function toggleDrawer(forceOpen, tabName) {
+    state.drawerOpen = typeof forceOpen === 'boolean' ? forceOpen : !state.drawerOpen;
+    document.getElementById('creator-drawer').classList.toggle('open', state.drawerOpen);
+    document.getElementById('btn-drawer').classList.toggle('active', state.drawerOpen);
+    if (tabName) switchTab(tabName);
+    updateTooltips();
+  }
+
+  function switchTab(tabName) {
+    state.activeTab = tabName;
+    document.querySelectorAll('.drawer-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabName));
+    document.querySelectorAll('.tab-pane').forEach((p) => p.classList.toggle('active', p.id === `pane-${tabName}`));
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 8. Build UI Controls Dynamically
+   * ------------------------------------------------------------------ */
+  const ICON_EYE_ON = '<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const ICON_EYE_OFF = '<svg viewBox="0 0 24 24"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
+
+  const SLIDER_GROUPS = [
+    {
+      title: 'Head & Body',
+      items: [
+        ['headYaw', 'Yaw', -28, 28, 0.5],
+        ['headPitch', 'Pitch', -20, 20, 0.5],
+        ['headRoll', 'Roll', -16, 16, 0.5],
+        ['bodyYaw', 'Body Yaw', -12, 12, 0.5],
+        ['bodyRoll', 'Body Sway', -10, 10, 0.5],
+      ],
+    },
+    {
+      title: 'Eyes & Gaze',
+      items: [
+        ['gazeX', 'Gaze X', -1, 1, 0.02],
+        ['gazeY', 'Gaze Y', -1, 1, 0.02],
+        ['eyeOpenL', 'Left Open', 0, 1.15, 0.02],
+        ['eyeOpenR', 'Right Open', 0, 1.15, 0.02],
+        ['eyeSmileL', 'Left Smile', 0, 1, 0.02],
+        ['eyeSmileR', 'Right Smile', 0, 1, 0.02],
+        ['eyeFx', 'Eye Sparkle', 0, 1, 0.02],
+      ],
+    },
+    {
+      title: 'Brows, Mouth & Mood',
+      items: [
+        ['browY', 'Brow Y', -1, 1, 0.02],
+        ['browTilt', 'Brow Tilt', -1, 1, 0.02],
+        ['mouthOpen', 'Mouth Open', 0, 1, 0.02],
+        ['mouthForm', 'Mouth Form', -1, 1, 0.02],
+        ['mouthRound', 'Mouth Round', 0, 1, 0.02],
+        ['cheekPuff', 'Cheek Puff', 0, 1, 0.02],
+        ['blush', 'Blush', 0, 1, 0.02],
+        ['sparkFx', 'Spark FX', 0, 1, 0.02],
+        ['physicsGain', 'Physics', 0, 2, 0.05],
+      ],
+    },
+  ];
+
+  const sliderEls = new Map();
+
+  function buildUI() {
+    document.getElementById('char-title').textContent = RIG.character?.name || 'Live2D Stage';
+
+    // Expressions (keys 1-6 also trigger them)
+    const exprGroup = document.getElementById('expr-group');
+    exprGroup.innerHTML = '';
+    EXPRESSIONS.forEach((ex) => {
+      const btn = document.createElement('button');
+      btn.className = 'pill-btn' + (ex.id === state.exprId ? ' active' : '');
+      btn.dataset.expr = ex.id;
+      btn.textContent = ex.label || ex.en || ex.id;
+      btn.onclick = () => applyExpression(ex.id);
+      exprGroup.appendChild(btn);
+    });
+
+    // Rig sliders
+    const rigWrap = document.getElementById('rig-sliders-container');
+    rigWrap.innerHTML = '';
+    sliderEls.clear();
+    for (const grp of SLIDER_GROUPS) {
+      const card = document.createElement('div');
+      card.className = 'section-card';
+      card.innerHTML = `<div class="section-title"><span>${grp.title}</span></div>`;
+      for (const [key, labelText, min, max, step] of grp.items) {
+        const row = document.createElement('div');
+        row.className = 'param-row';
+        const valSpan = document.createElement('span');
+        valSpan.className = 'param-val';
+        valSpan.textContent = Number(state.params[key]).toFixed(step >= 0.5 ? 1 : 2);
+        const head = document.createElement('div');
+        head.className = 'param-head';
+        head.innerHTML = `<span>${labelText}</span>`;
+        head.appendChild(valSpan);
+        const input = document.createElement('input');
+        input.type = 'range'; input.min = min; input.max = max; input.step = step; input.value = state.params[key];
+        input.oninput = () => {
+          state.mode = 'manual';
+          setMode('manual');
+          state.params[key] = parseFloat(input.value);
+          valSpan.textContent = state.params[key].toFixed(step >= 0.5 ? 1 : 2);
+        };
+        input.ondblclick = () => {
+          state.params[key] = DEFAULT_PARAMS[key];
+          input.value = DEFAULT_PARAMS[key];
+          valSpan.textContent = DEFAULT_PARAMS[key].toFixed(step >= 0.5 ? 1 : 2);
+        };
+        row.appendChild(head);
+        row.appendChild(input);
+        card.appendChild(row);
+        sliderEls.set(key, { input, valSpan, step });
+      }
+      rigWrap.appendChild(card);
+    }
+
+    // Layer list & Pivot selector
+    const layersList = document.getElementById('layers-list');
+    const pivotSelect = document.getElementById('pivot-layer-select');
+    layersList.innerHTML = '';
+    pivotSelect.innerHTML = '';
+    document.getElementById('layer-count-badge').textContent = `${engine.layers.length} layers`;
+
+    [...engine.layers].reverse().forEach((layer) => {
+      const row = document.createElement('div');
+      row.className = 'layer-row' + (layer.def.id === engine.selectedLayerId ? ' selected' : '');
+      const visBtn = document.createElement('button');
+      visBtn.className = 'eye-toggle' + (layer.visible ? '' : ' off');
+      visBtn.innerHTML = layer.visible ? ICON_EYE_ON : ICON_EYE_OFF;
+      visBtn.setAttribute('aria-label', layer.visible ? 'Hide layer' : 'Show layer');
+      visBtn.onclick = (ev) => {
+        ev.stopPropagation();
+        layer.visible = !layer.visible;
+        visBtn.innerHTML = layer.visible ? ICON_EYE_ON : ICON_EYE_OFF;
+        visBtn.classList.toggle('off', !layer.visible);
+      };
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'layer-name';
+      nameSpan.textContent = layer.def.label?.en || layer.def.id;
+      const roleSpan = document.createElement('span');
+      roleSpan.className = 'layer-role';
+      roleSpan.textContent = layer.def.role;
+      row.appendChild(visBtn); row.appendChild(nameSpan); row.appendChild(roleSpan);
+      row.onclick = () => selectLayerForPivot(layer.def.id);
+      layersList.appendChild(row);
+
+      const opt = document.createElement('option');
+      opt.value = layer.def.id;
+      opt.textContent = `${layer.def.label?.en || layer.def.id} (${layer.def.role})`;
+      pivotSelect.appendChild(opt);
+    });
+
+    if (!engine.selectedLayerId && engine.layers.length) {
+      selectLayerForPivot(engine.layers[engine.layers.length - 1].def.id);
+    }
+    applyTranslations();
+  }
+
+  function selectLayerForPivot(id) {
+    engine.selectedLayerId = id;
+    const layer = engine.layerById.get(id);
+    if (!layer) return;
+    document.getElementById('pivot-layer-select').value = id;
+    document.getElementById('pv-x').value = layer.def.pivot[0];
+    document.getElementById('pv-y').value = layer.def.pivot[1];
+    document.getElementById('pv-x-val').textContent = layer.def.pivot[0].toFixed(3);
+    document.getElementById('pv-y-val').textContent = layer.def.pivot[1].toFixed(3);
+    const px = layer.def.parallax?.x ?? 1;
+    const amp = layer.def.physics?.amplitude ?? 1;
+    document.getElementById('pv-px').value = px;
+    document.getElementById('pv-px-val').textContent = px.toFixed(2);
+    document.getElementById('pv-amp').value = amp;
+    document.getElementById('pv-amp-val').textContent = amp.toFixed(2);
+  }
+
+  function syncSliderDom() {
+    for (const [k, { input, valSpan, step }] of sliderEls) {
+      const v = state.params[k];
+      if (document.activeElement !== input) input.value = v;
+      valSpan.textContent = Number(v).toFixed(step >= 0.5 ? 1 : 2);
+    }
+  }
+
+  function setTip(id, text) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.dataset.tip = text;
+    el.setAttribute('aria-label', text);
+  }
+
+  function updateTooltips() {
+    const dict = LABELS;
+    setTip('btn-theme', state.theme === 'dark' ? dict.tip_theme_light : dict.tip_theme_dark);
+    setTip('btn-snap', dict.tip_snap);
+    const obsTip = state.obsMode === 'chroma'
+      ? dict.tip_obs_chroma
+      : state.obsMode === 'transparent'
+        ? dict.tip_obs_transparent
+        : dict.tip_obs_stage;
+    setTip('btn-obs', obsTip);
+    setTip('btn-drawer', state.drawerOpen ? dict.tip_drawer_close : dict.tip_drawer_open);
+    setTip('btn-widget-demo', dict.tip_widget);
+  }
+
+  function applyTranslations() {
+    const dict = LABELS;
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const key = el.dataset.i18n;
+      if (dict[key]) el.innerHTML = dict[key].replace(/\n/g, '<br/>');
+    });
+    const widgetLink = document.getElementById('btn-widget-demo');
+    const mascotPop = document.getElementById('mascot-popover');
+    const mascotCode = document.getElementById('mascot-pop-code');
+    const charId = RIG.character?.id || 'character';
+    const charName = RIG.character?.name || 'Mascot';
+    const snippet = `<script src="./${charId}-widget.js" data-side="right" data-width="270" data-greet="Hi there! I am ${charName}, welcome!"></` + 'script>';
+    if (mascotCode) mascotCode.textContent = snippet;
+    if (widgetLink) {
+      const fabLbl = document.getElementById('widget-fab-label');
+      if (fabLbl) fabLbl.textContent = dict.btn_widget;
+      if (BUNDLE.widgetDemoUrl) {
+        widgetLink.href = BUNDLE.widgetDemoUrl;
+        widgetLink.onclick = null;
+      } else {
+        widgetLink.removeAttribute('href');
+        widgetLink.onclick = (ev) => {
+          ev.preventDefault();
+          mascotPop?.classList.toggle('open');
+        };
+      }
+    }
+    const btnClosePop = document.getElementById('btn-close-mascot-pop');
+    if (btnClosePop) btnClosePop.onclick = () => mascotPop?.classList.remove('open');
+    const btnCopyPop = document.getElementById('btn-copy-mascot-code');
+    if (btnCopyPop) {
+      btnCopyPop.onclick = () => {
+        navigator.clipboard?.writeText(snippet).catch(() => {});
+        showToast('Embed tag copied');
+      };
+    }
+    document.getElementById('btn-clean').textContent = `${dict.btn_clean} (H)`;
+    document.getElementById('btn-wire').textContent = dict.btn_wire;
+    document.getElementById('btn-reset-view').textContent = dict.btn_center;
+    document.getElementById('btn-reset-params').textContent = dict.reset_all;
+    document.getElementById('btn-show-all-layers').textContent = dict.show_all;
+    document.getElementById('btn-mic').textContent = audioSync.micStream ? dict.mic_stop : dict.mic_start;
+    const moodKey = MOODS[state.moodIdx];
+    document.getElementById('btn-mood').textContent = dict.mood_prefix + dict.moods[moodKey];
+    updateTooltips();
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 9. Events: Pointer Follow, Head-Pat, Cheek-Poke, Touch Pinch, OBS
+   * ------------------------------------------------------------------ */
+  const activeTouches = new Map();
+  let pinchInitDist = 0, pinchInitZoom = 1, pinchCenter = [0, 0];
+
+  glCanvas.addEventListener('pointerdown', (e) => {
+    const rect = glCanvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+
+    // Pivot drag mode
+    if (state.drawerOpen && state.activeTab === 'pivot' && engine.selectedLayerId && e.button === 0) {
+      const sel = engine.layerById.get(engine.selectedLayerId);
+      if (sel) {
+        const [gx, gy] = engine.canvasToScreen(sel.def.pivot[0] * CANVAS_W, sel.def.pivot[1] * CANVAS_H);
+        if (Math.hypot(sx - gx, sy - gy) < 28) {
+          state.draggingPivot = true;
+          glCanvas.setPointerCapture(e.pointerId);
+          return;
+        }
+      }
+    }
+
+    if (e.pointerType === 'touch') {
+      activeTouches.set(e.pointerId, [sx, sy]);
+      if (activeTouches.size === 2) {
+        const pts = [...activeTouches.values()];
+        pinchInitDist = Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]) || 1;
+        pinchInitZoom = engine.zoom;
+        pinchCenter = [(pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2];
+        return;
+      }
+      const now = performance.now();
+      if (now - state.lastTapAt < 280) {
+        engine.zoom = 1.02; engine.panX = 0; engine.panY = 0;
+      }
+      state.lastTapAt = now;
+    }
+
+    // Right-click or middle-click pans view
+    if (e.button === 2 || e.button === 1 || state.mode === 'manual') {
+      state.draggingPan = true;
+      state.lastPointer = [sx, sy];
+      glCanvas.setPointerCapture(e.pointerId);
+      return;
+    }
+
+    // Cheek-poke interaction check
+    const [cx, cy] = engine.screenToCanvas(sx, sy);
+    const head = RIG.skeleton.headAnchor;
+    const distHead = Math.hypot(cx / CANVAS_W - head[0], cy / CANVAS_H - (head[1] - 0.04));
+    if (distHead < 0.14) {
+      state.pokeBoost = 1.0;
+      physics.chains.eyeJellyX.step(0.016, (cx / CANVAS_W > head[0] ? -1.4 : 1.4));
+      physics.chains.ahoge.step(0.016, 1.5);
+    }
+  });
+
+  glCanvas.addEventListener('pointermove', (e) => {
+    const rect = glCanvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+
+    if (state.draggingPivot && engine.selectedLayerId) {
+      const [cx, cy] = engine.screenToCanvas(sx, sy);
+      const sel = engine.layerById.get(engine.selectedLayerId);
+      if (sel) {
+        sel.def.pivot = [clamp(cx / CANVAS_W, 0, 1), clamp(cy / CANVAS_H, 0, 1)];
+        selectLayerForPivot(sel.def.id);
+      }
+      return;
+    }
+
+    if (e.pointerType === 'touch' && activeTouches.has(e.pointerId)) {
+      activeTouches.set(e.pointerId, [sx, sy]);
+      if (activeTouches.size === 2) {
+        const pts = [...activeTouches.values()];
+        const dist = Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]) || 1;
+        engine.zoom = clamp(pinchInitZoom * (dist / pinchInitDist), 0.55, 2.5);
+        const mid = [(pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2];
+        engine.panX += ((mid[0] - pinchCenter[0]) / rect.width) * 2;
+        engine.panY -= ((mid[1] - pinchCenter[1]) / rect.height) * 2;
+        pinchCenter = mid;
+        return;
+      }
+    }
+
+    if (state.draggingPan) {
+      engine.panX += ((sx - state.lastPointer[0]) / rect.width) * 2;
+      engine.panY -= ((sy - state.lastPointer[1]) / rect.height) * 2;
+      state.lastPointer = [sx, sy];
+      return;
+    }
+
+    const nx = clamp((sx / rect.width) * 2 - 1, -1, 1);
+    const ny = clamp((sy / rect.height) * 2 - 1, -1, 1);
+    state.pointerNorm = [nx, ny];
+
+    // Head-patting detection on crown zone
+    if (state.mode === 'follow') {
+      const [cx, cy] = engine.screenToCanvas(sx, sy);
+      const head = RIG.skeleton.headAnchor;
+      const inCrown = Math.abs(cx / CANVAS_W - head[0]) < 0.14 && (cy / CANVAS_H > head[1] - 0.28) && (cy / CANVAS_H < head[1] - 0.12);
+      if (inCrown && Math.abs(e.movementX) > 1.5) {
+        state.petting = clamp(state.petting + 0.085, 0, 1);
+        physics.chains.ahoge.step(0.012, clamp(e.movementX * 0.08, -1.6, 1.6));
+        if (Math.random() < 0.14) fx.spawnHeart(sx, sy - 8);
+      }
+    }
+  });
+
+  const endPointer = (e) => {
+    activeTouches.delete(e.pointerId);
+    state.draggingPan = false;
+    state.draggingPivot = false;
+  };
+  glCanvas.addEventListener('pointerup', endPointer);
+  glCanvas.addEventListener('pointercancel', endPointer);
+  glCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  glCanvas.addEventListener('dblclick', () => { engine.zoom = 1.02; engine.panX = 0; engine.panY = 0; });
+  glCanvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    engine.zoom = clamp(engine.zoom * (e.deltaY > 0 ? 0.93 : 1.07), 0.55, 2.6);
+  }, { passive: false });
+
+  // Toolbar bindings
+  document.querySelectorAll('#mode-group .pill-btn').forEach((b) => { b.onclick = () => setMode(b.dataset.mode); });
+  document.querySelectorAll('.drawer-tab').forEach((b) => { b.onclick = () => switchTab(b.dataset.tab); });
+  document.getElementById('btn-drawer').onclick = () => toggleDrawer();
+  document.getElementById('btn-reset-view').onclick = () => { engine.zoom = 1.02; engine.panX = 0; engine.panY = 0; };
+  document.getElementById('btn-theme').onclick = () => {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    stageRoot.dataset.theme = state.theme;
+    updateTooltips();
+  };
+  document.getElementById('btn-wire').onclick = () => {
+    engine.wireframe = !engine.wireframe;
+    document.getElementById('btn-wire').classList.toggle('active', engine.wireframe);
+  };
+  document.getElementById('btn-obs').onclick = () => {
+    const order = ['stage', 'chroma', 'transparent'];
+    state.obsMode = order[(order.indexOf(state.obsMode) + 1) % order.length];
+    stageRoot.dataset.obs = state.obsMode;
+    document.getElementById('btn-obs').classList.toggle('active', state.obsMode !== 'stage');
+    updateTooltips();
+    const dict = LABELS;
+    showToast(state.obsMode === 'stage' ? dict.obs_stage : state.obsMode === 'chroma' ? dict.obs_chroma : dict.obs_transparent);
+  };
+  const toggleCleanStage = () => {
+    const active = stageRoot.classList.toggle('clean-stage');
+    if (active) showToast(LABELS.clean_enter);
+  };
+  document.getElementById('btn-clean').onclick = toggleCleanStage;
+  document.getElementById('clean-exit-btn').onclick = toggleCleanStage;
+
+  document.getElementById('btn-mood').onclick = () => {
+    state.moodIdx = (state.moodIdx + 1) % MOODS.length;
+    applyTranslations();
+  };
+
+  // Transparent PNG Snapshot
+  document.getElementById('btn-snap').onclick = () => {
+    engine.render(state.params, physics);
+    const a = document.createElement('a');
+    a.href = glCanvas.toDataURL('image/png');
+    a.download = `${RIG.character?.id || 'character'}-live2d.png`;
+    a.click();
+    showToast(LABELS.snap_saved);
+  };
+
+  // Built-in WebM Video Recorder
+  let recorder = null, recChunks = [];
+  document.getElementById('btn-rec').onclick = () => {
+    const btn = document.getElementById('btn-rec');
+    if (state.recording && recorder) {
+      recorder.stop();
+      return;
+    }
+    if (!glCanvas.captureStream || !window.MediaRecorder) {
+      showToast('MediaRecorder unavailable');
+      return;
+    }
+    const stream = glCanvas.captureStream(60);
+    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+    recChunks = [];
+    recorder = new MediaRecorder(stream, { mimeType: mime });
+    recorder.ondataavailable = (ev) => { if (ev.data.size) recChunks.push(ev.data); };
+    recorder.onstop = () => {
+      state.recording = false;
+      btn.classList.remove('recording');
+      btn.textContent = 'REC';
+      const blob = new Blob(recChunks, { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `${RIG.character?.id || 'character'}-stage.webm`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast(LABELS.rec_saved);
+    };
+    recorder.start();
+    state.recording = true;
+    btn.classList.add('recording');
+    btn.textContent = 'STOP';
+    showToast(LABELS.rec_start);
+  };
+
+  // Reset Params & Layers
+  document.getElementById('btn-reset-params').onclick = () => {
+    Object.assign(state.params, DEFAULT_PARAMS);
+    syncSliderDom();
+  };
+  document.getElementById('btn-show-all-layers').onclick = () => {
+    engine.layers.forEach((l) => { l.visible = true; });
+    buildUI();
+  };
+
+  // Audio Lip-Sync Controls
+  const audioEl = document.getElementById('audio-player');
+  const audioInput = document.getElementById('audio-file-input');
+  const audioDrop = document.getElementById('audio-drop');
+  const loadAudioFile = (file) => {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    audioEl.src = url;
+    audioEl.style.display = 'block';
+    audioSync.connectAudioElement(audioEl);
+    setMode('audio');
+    audioEl.play().catch(() => {});
+  };
+  audioInput.onchange = () => loadAudioFile(audioInput.files?.[0]);
+  audioDrop.ondragover = (e) => { e.preventDefault(); audioDrop.classList.add('drag'); };
+  audioDrop.ondragleave = () => audioDrop.classList.remove('drag');
+  audioDrop.ondrop = (e) => { e.preventDefault(); audioDrop.classList.remove('drag'); loadAudioFile(e.dataTransfer.files?.[0]); };
+
+  document.getElementById('btn-mic').onclick = async () => {
+    if (audioSync.micStream) {
+      audioSync.stopMic();
+      applyTranslations();
+      return;
+    }
+    const ok = await audioSync.startMic();
+    if (ok) { setMode('audio'); applyTranslations(); }
+  };
+
+  document.querySelectorAll('#vowel-grid .vowel-btn').forEach((btn) => {
+    const v = btn.dataset.vowel;
+    btn.onpointerdown = () => {
+      state.manualVowel = v;
+      btn.classList.add('active');
+    };
+    const clear = () => {
+      if (state.manualVowel === v) state.manualVowel = null;
+      btn.classList.remove('active');
+    };
+    btn.onpointerup = clear;
+    btn.onpointerleave = clear;
+  });
+
+  // Live Pivot Editor controls
+  document.getElementById('pivot-layer-select').onchange = (e) => selectLayerForPivot(e.target.value);
+  ['pv-x', 'pv-y', 'pv-px', 'pv-amp'].forEach((id) => {
+    document.getElementById(id).oninput = (e) => {
+      const sel = engine.layerById.get(engine.selectedLayerId);
+      if (!sel) return;
+      const val = parseFloat(e.target.value);
+      if (id === 'pv-x') { sel.def.pivot[0] = val; document.getElementById('pv-x-val').textContent = val.toFixed(3); }
+      if (id === 'pv-y') { sel.def.pivot[1] = val; document.getElementById('pv-y-val').textContent = val.toFixed(3); }
+      if (id === 'pv-px') {
+        sel.def.parallax = sel.def.parallax || { x: 1, y: 1 };
+        sel.def.parallax.x = val;
+        document.getElementById('pv-px-val').textContent = val.toFixed(2);
+      }
+      if (id === 'pv-amp') {
+        sel.def.physics = sel.def.physics || {};
+        sel.def.physics.amplitude = val;
+        document.getElementById('pv-amp-val').textContent = val.toFixed(2);
+      }
+    };
+  });
+  document.getElementById('btn-export-rig').onclick = () => {
+    const blob = new Blob([JSON.stringify(RIG, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `${RIG.character?.id || 'character'}-rig.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    showToast('rig.json exported');
+  };
+
+  // Keyboard shortcuts (1-6 expressions, H clean OBS stage)
+  window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    if (e.key === 'h' || e.key === 'H') toggleCleanStage();
+    const num = parseInt(e.key, 10);
+    if (num >= 1 && num <= EXPRESSIONS.length) applyExpression(EXPRESSIONS[num - 1].id);
+  });
+
+  /* ------------------------------------------------------------------ *
+   * 10. Main 60fps Animation Loop & Deterministic QA API
+   * ------------------------------------------------------------------ */
+  // Choreographed 6-Act Showcase Performance Reel (Natural anime range, crisp physics)
+  const SHOWCASE_ACTS = [
+    {
+      label: '2.5D Head Turn & Hair Physics', dur: 3.4,
+      eval: (u) => ({
+        yaw: Math.sin(u * Math.PI * 2) * 19, pitch: Math.sin(u * Math.PI * 2 - 0.6) * 9, roll: Math.sin(u * Math.PI * 2) * 8,
+        bodyYaw: Math.sin(u * Math.PI * 2) * 6, bodyRoll: Math.sin(u * Math.PI * 2) * 4.5,
+        gazeX: Math.sin(u * Math.PI * 2) * 0.78, gazeY: Math.cos(u * Math.PI * 2) * 0.28,
+        expr: { mouthForm: 0.45, eyeSmileL: 0.15, eyeSmileR: 0.15, blush: 0.18, eyeFx: 0, sparkFx: 0 },
+      }),
+    },
+    {
+      label: 'Playful Wink & Ahoge Bounce', dur: 2.8,
+      eval: (u) => ({
+        yaw: -12 + Math.sin(u * Math.PI) * 5, pitch: 4, roll: -8.5 * Math.sin(u * Math.PI),
+        bodyYaw: -4, bodyRoll: -4 * Math.sin(u * Math.PI),
+        gazeX: 0.3, gazeY: 0.08,
+        expr: { eyeOpenL: u > 0.14 && u < 0.86 ? 0.0 : 1.05, eyeSmileL: 0.95, eyeOpenR: 1.06, eyeSmileR: 0.3, mouthOpen: 0.38, mouthForm: 0.88, mouthX: 0.32, browY: 0.32, blush: 0.42, eyeFx: 0.45, sparkFx: 0.25 },
+      }),
+    },
+    {
+      label: 'AIUEO Vowel Speech Cycle', dur: 3.4,
+      eval: (u) => {
+        const seq = ['A', 'I', 'U', 'E', 'O', 'A'];
+        const idx = Math.min(seq.length - 1, Math.floor(u * seq.length));
+        const vs = VOWEL_SHAPES[seq[idx]];
+        const pulse = 0.68 + 0.32 * Math.sin(u * Math.PI * 12);
+        return {
+          yaw: Math.sin(u * Math.PI * 2) * 10, pitch: -2 + Math.sin(u * Math.PI * 8) * 4.5, roll: Math.sin(u * Math.PI * 3) * 4.5,
+          bodyYaw: Math.sin(u * Math.PI * 2) * 3.5, bodyRoll: Math.sin(u * Math.PI * 2) * 3,
+          gazeX: Math.sin(u * Math.PI * 3) * 0.4, gazeY: 0.06,
+          expr: { mouthOpen: vs.mouthOpen * pulse, mouthForm: vs.mouthForm, mouthRound: vs.mouthRound, eyeSmileL: 0.35, eyeSmileR: 0.35, browY: 0.22 * pulse, blush: 0.24, eyeFx: 0.15, sparkFx: 0 },
+        };
+      },
+    },
+    {
+      label: 'Electric Starlight Charge FX', dur: 3.0,
+      eval: (u) => ({
+        yaw: Math.sin(u * Math.PI * 2) * 13, pitch: 7 * Math.sin(u * Math.PI), roll: Math.cos(u * Math.PI * 2) * 6,
+        bodyYaw: Math.sin(u * Math.PI * 2) * 4.5, bodyRoll: Math.sin(u * Math.PI * 2) * 4,
+        gazeX: Math.sin(u * Math.PI * 2) * 0.5, gazeY: 0.18,
+        expr: { eyeOpenL: 1.12, eyeOpenR: 1.12, eyeFx: 1.0, sparkFx: 1.0, mouthOpen: 0.65, mouthForm: 0.82, browY: 0.42, blush: 0.32 },
+      }),
+    },
+    {
+      label: 'Shy Blush, Cheek Puff & Pout', dur: 2.8,
+      eval: (u) => ({
+        yaw: 14 * Math.sin(u * Math.PI), pitch: -6 * Math.sin(u * Math.PI), roll: 8 * Math.sin(u * Math.PI),
+        bodyYaw: 4, bodyRoll: 3.5 * Math.sin(u * Math.PI),
+        gazeX: -0.55, gazeY: 0.25,
+        expr: { eyeOpenL: 0.86, eyeOpenR: 0.86, mouthOpen: 0.34, mouthRound: 0.96, mouthForm: -0.35, cheekPuff: 0.88, browY: -0.35, browTilt: -0.52, blush: 0.95, eyeFx: 0, sparkFx: 0 },
+      }),
+    },
+    {
+      label: 'Blissful Happy Smile & Sway', dur: 2.8,
+      eval: (u) => ({
+        yaw: Math.sin(u * Math.PI * 2) * 12, pitch: 3 + Math.sin(u * Math.PI * 4) * 2.5, roll: Math.sin(u * Math.PI * 2) * 8.5,
+        bodyYaw: Math.sin(u * Math.PI * 2) * 4, bodyRoll: Math.sin(u * Math.PI * 2) * 4.5,
+        gazeX: 0, gazeY: 0, spawnHeart: true,
+        expr: { eyeOpenL: 0.0, eyeOpenR: 0.0, eyeSmileL: 1.0, eyeSmileR: 1.0, mouthOpen: 0.55, mouthForm: 0.95, browY: 0.35, blush: 0.62, eyeFx: 0, sparkFx: 0 },
+      }),
+    },
+  ];
+  const SHOWCASE_TOTAL = SHOWCASE_ACTS.reduce((s, a) => s + a.dur, 0);
+
+  function sampleShowcase(elapsedSec) {
+    let rem = ((elapsedSec % SHOWCASE_TOTAL) + SHOWCASE_TOTAL) % SHOWCASE_TOTAL;
+    for (let i = 0; i < SHOWCASE_ACTS.length; i++) {
+      const act = SHOWCASE_ACTS[i];
+      if (rem <= act.dur || i === SHOWCASE_ACTS.length - 1) {
+        const u = clamp(rem / act.dur, 0, 1);
+        return { index: i, act, frame: act.eval(u) };
+      }
+      rem -= act.dur;
+    }
+    return { index: 0, act: SHOWCASE_ACTS[0], frame: SHOWCASE_ACTS[0].eval(0) };
+  }
+
+  let lastT = performance.now();
+  let fpsCount = 0, fpsLast = performance.now(), currentFps = 60;
+
+  function stepFrame(now) {
+    const dt = clamp((now - lastT) / 1000, 0.001, 0.05);
+    lastT = now;
+    const t = now * 0.001;
+    const p = state.params;
+    const mood = MOOD_PROFILES[MOODS[state.moodIdx]];
+
+    // Natural breathing
+    p.breath = 0.5 + 0.5 * Math.sin(t * 1.85);
+
+    // Decay interactive petting & cheek-poke
+    state.petting = Math.max(0, state.petting - dt * 0.32);
+    state.pokeBoost = Math.max(0, state.pokeBoost - dt * 1.8);
+
+    // Organic auto-blink (when not manual)
+    let blinkMult = 1;
+    if (state.mode !== 'manual') {
+      state.blinkTimer -= dt;
+      if (state.blinkTimer <= 0 && state.blinkPhase === 0) {
+        state.blinkPhase = 0.001;
+        state.blinkTimer = mood.blinkMin + Math.random() * (mood.blinkMax - mood.blinkMin);
+      }
+      if (state.blinkPhase > 0) {
+        state.blinkPhase += dt * 7.2;
+        if (state.blinkPhase >= 1) state.blinkPhase = 0;
+        else blinkMult = Math.abs(Math.cos(state.blinkPhase * Math.PI));
+      }
+    }
+
+    if (state.mode !== 'manual') {
+      let ex = state.targetExpr;
+      let wantYaw = 0, wantPitch = 0, wantRoll = 0, wantBodyYaw = 0, wantBodyRoll = 0, wantGazeX = 0, wantGazeY = 0;
+
+      if (state.mode === 'follow' || state.mode === 'audio') {
+        const [px, py] = state.pointerNorm;
+        const idleX = Math.sin(t * 0.9 * mood.swaySpeed) * 2.6 * mood.swayAmp;
+        const idleY = Math.sin(t * 1.3 * mood.swaySpeed) * 1.5 * mood.swayAmp;
+        wantYaw      = px * 24 + idleX;
+        wantPitch    = -py * 15 + idleY;
+        wantRoll     = px * -8 + Math.sin(t * 0.7 * mood.swaySpeed) * 2.8 * mood.swayAmp + state.petting * 8;
+        wantBodyYaw  = px * 7.5 + idleX * 0.35;
+        wantBodyRoll = px * 5.2 + Math.sin(t * 0.65 * mood.swaySpeed) * 2.2 * mood.swayAmp;
+        wantGazeX    = clamp(px * 0.95, -1, 1);
+        wantGazeY    = clamp(py * 0.75, -1, 1);
+      } else if (state.mode === 'showcase') {
+        const elapsed = (now - (state.showcaseStart || 0)) * 0.001;
+        const sc = sampleShowcase(elapsed);
+        const f = sc.frame;
+        wantYaw      = f.yaw;
+        wantPitch    = f.pitch;
+        wantRoll     = f.roll;
+        wantBodyYaw  = f.bodyYaw;
+        wantBodyRoll = f.bodyRoll;
+        wantGazeX    = f.gazeX;
+        wantGazeY    = f.gazeY;
+        ex = { ...DEFAULT_PARAMS, ...f.expr };
+
+        if (sc.index !== state.lastShowcaseIdx) {
+          state.lastShowcaseIdx = sc.index;
+          document.getElementById('showcase-step').textContent = `${sc.index + 1}/${SHOWCASE_ACTS.length}`;
+          document.getElementById('showcase-text').textContent = (RIG.showcaseLabels && RIG.showcaseLabels[sc.index]) || sc.act.label;
+        }
+        if (f.spawnHeart && Math.random() < 0.08) {
+          const [hx, hy] = engine.canvasToScreen(RIG.skeleton.headAnchor[0] * CANVAS_W, (RIG.skeleton.headAnchor[1] - 0.14) * CANVAS_H);
+          fx.spawnHeart(hx, hy);
+        }
+      }
+
+      const s = 1 - Math.exp(-dt * 9.5);
+      p.headYaw   = lerp(p.headYaw, wantYaw, s);
+      p.headPitch = lerp(p.headPitch, wantPitch, s);
+      p.headRoll  = lerp(p.headRoll, wantRoll, s);
+      p.bodyYaw   = lerp(p.bodyYaw, wantBodyYaw, s);
+      p.bodyRoll  = lerp(p.bodyRoll, wantBodyRoll, s);
+      p.gazeX     = lerp(p.gazeX, wantGazeX, s * 1.35);
+      p.gazeY     = lerp(p.gazeY, wantGazeY, s * 1.35);
+
+      const petSquint = state.petting > 0.35 ? smoothstep(0.35, 0.85, state.petting) : 0;
+      const useBlink = state.mode === 'showcase' && ((ex.eyeOpenL ?? 1) < 0.1 || (ex.eyeOpenR ?? 1) < 0.1) ? 1 : blinkMult;
+      const baseOpenL = (ex.eyeOpenL ?? 1) * (state.mode === 'showcase' ? 1 : mood.baseOpen) * (1 - petSquint * 0.85) * useBlink;
+      const baseOpenR = (ex.eyeOpenR ?? 1) * (state.mode === 'showcase' ? 1 : mood.baseOpen) * (1 - petSquint * 0.85) * useBlink;
+      p.eyeOpenL  = lerp(p.eyeOpenL, baseOpenL, 1 - Math.exp(-dt * 20));
+      p.eyeOpenR  = lerp(p.eyeOpenR, baseOpenR, 1 - Math.exp(-dt * 20));
+      p.eyeSmileL = lerp(p.eyeSmileL, Math.max(ex.eyeSmileL ?? 0, petSquint * 0.9), s);
+      p.eyeSmileR = lerp(p.eyeSmileR, Math.max(ex.eyeSmileR ?? 0, petSquint * 0.9), s);
+      p.browY     = lerp(p.browY, ex.browY ?? 0, s);
+      p.browTilt  = lerp(p.browTilt, ex.browTilt ?? 0, s);
+      p.browArch  = lerp(p.browArch, ex.browArch ?? 0, s);
+      p.cheekPuff = lerp(p.cheekPuff, Math.max(ex.cheekPuff ?? 0, state.pokeBoost * 0.9), s * 1.4);
+      p.blush     = lerp(p.blush, clamp((ex.blush ?? 0.14) + state.petting * 0.65 + state.pokeBoost * 0.3, 0, 1), s);
+      p.eyeFx     = lerp(p.eyeFx, ex.eyeFx ?? 0, s);
+      p.sparkFx   = lerp(p.sparkFx, ex.sparkFx ?? 0, s);
+
+      // Mouth priority: Manual Vowel Pad > Live Audio > Expression / Showcase
+      if (state.manualVowel) {
+        const vs = VOWEL_SHAPES[state.manualVowel];
+        p.mouthOpen  = lerp(p.mouthOpen, vs.mouthOpen, 0.38);
+        p.mouthForm  = lerp(p.mouthForm, vs.mouthForm, 0.32);
+        p.mouthRound = lerp(p.mouthRound, vs.mouthRound, 0.35);
+      } else {
+        const audioRes = audioSync.sample();
+        if (audioRes && audioRes.level > 0.05) {
+          p.mouthOpen  = audioRes.open;
+          p.mouthForm  = audioRes.form;
+          p.mouthRound = audioRes.round;
+          p.headPitch += audioRes.level * 2.2;
+          document.getElementById('audio-meter-fill').style.width = `${Math.round(audioRes.level * 100)}%`;
+          document.getElementById('audio-vowel-tag').textContent = audioRes.vowel;
+        } else {
+          p.mouthOpen  = lerp(p.mouthOpen, ex.mouthOpen ?? 0, s);
+          p.mouthForm  = lerp(p.mouthForm, ex.mouthForm ?? mood.baseSmile, s);
+          p.mouthRound = lerp(p.mouthRound, ex.mouthRound ?? 0, s);
+          p.mouthX     = lerp(p.mouthX, ex.mouthX ?? 0, s);
+          document.getElementById('audio-meter-fill').style.width = '0%';
+          document.getElementById('audio-vowel-tag').textContent = '—';
+        }
+      }
+    }
+
+    physics.update(dt, p);
+    engine.render(p, physics);
+    fx.updateAndDraw(dt, engine, p.sparkFx);
+
+    // FPS telemetry (kept silent in metrics, zero visual clutter)
+    fpsCount++;
+    if (now - fpsLast >= 500) {
+      currentFps = Math.round((fpsCount * 1000) / (now - fpsLast));
+      fpsCount = 0; fpsLast = now;
+    }
+
+    requestAnimationFrame(stepFrame);
+  }
+
+  // QA & Automation Hook
+  window.__STAGE_API__ = {
+    setMode,
+    setExpression: (id) => applyExpression(id),
+    setPose: (overrides) => {
+      setMode('manual');
+      Object.assign(state.params, DEFAULT_PARAMS, overrides);
+      for (let i = 0; i < 6; i++) physics.update(0.016, state.params);
+      engine.render(state.params, physics);
+      syncSliderDom();
+    },
+    setTheme: (th) => { state.theme = th; stageRoot.dataset.theme = th; updateTooltips(); },
+    setObsMode: (m) => { state.obsMode = m; stageRoot.dataset.obs = m; document.getElementById('btn-obs').classList.toggle('active', m !== 'stage'); updateTooltips(); },
+    setWireframe: (on) => { engine.wireframe = Boolean(on); engine.render(state.params, physics); },
+    openDrawer: (open, tab) => toggleDrawer(open, tab),
+    getMetrics: () => ({
+      ready: engine.ready,
+      layers: engine.layers.length,
+      fps: currentFps,
+      canvas: { width: CANVAS_W, height: CANVAS_H },
+    }),
+  };
+
+  engine.init(TEXTURES_B64).then(() => {
+    buildUI();
+    requestAnimationFrame(stepFrame);
+  }).catch((err) => {
+    console.error(err);
+    showToast(`Init error: ${err.message}`);
+  });
+})();
+</script>
+</body>
+</html>

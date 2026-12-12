@@ -1,0 +1,48 @@
+{
+  "images": [
+    "stock0.webp",
+    "stock1.webp",
+    "stock2.webp",
+    "stock3.webp",
+    "stock4.webp",
+    "stock5.webp",
+    "stock6.webp",
+    "stock7.webp",
+    "stock8.webp",
+    "chalk.png",
+    "coal.png"
+  ],
+  "buttons": [
+    "Previous",
+    "Next",
+    "Contact sheet"
+  ],
+  "tracks": [],
+  "lang": "en",
+  "paper": "#f3efe8",
+  "title": "Relay",
+  "hint": "Step through nine materials. Toggle the contact sheet.",
+  "labels": [
+    "Leather",
+    "Steel",
+    "Paper",
+    "Knit",
+    "Enamel",
+    "Maple",
+    "Canvas",
+    "Foil",
+    "Rubber"
+  ],
+  "dark": [
+    false,
+    true,
+    true,
+    true,
+    false,
+    true,
+    false,
+    true,
+    true
+  ],
+  "duration": 6
+}

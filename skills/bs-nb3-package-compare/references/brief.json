@@ -1,0 +1,30 @@
+{
+  "images": [
+    "soda.webp"
+  ],
+  "buttons": [
+    "Original",
+    "New label",
+    "Split view",
+    "Mask"
+  ],
+  "tracks": [],
+  "lang": "en",
+  "paper": "#fff0c7",
+  "title": "Giro",
+  "hint": "Drag the divider across the can. Toggle the print area.",
+  "before": "Original",
+  "after": "Citrus edition",
+  "box": [
+    0.386,
+    0.125,
+    0.221,
+    0.775
+  ],
+  "flavor": "PINK GRAPEFRUIT",
+  "subtitle": "SPARKLING CITRUS",
+  "amount": "330 ml",
+  "accent": "#ff4724",
+  "ink": "#911f0d",
+  "base": "#ffbdd0"
+}

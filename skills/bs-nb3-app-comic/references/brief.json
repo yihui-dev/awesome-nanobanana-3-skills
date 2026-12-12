@@ -1,0 +1,31 @@
+{
+  "images": [
+    "comic0.webp",
+    "comic1.webp",
+    "comic2.webp",
+    "comic3.webp"
+  ],
+  "buttons": [
+    "Previous",
+    "Next",
+    "All panels"
+  ],
+  "tracks": [],
+  "lang": "en",
+  "paper": "#fff5de",
+  "title": "Sprout",
+  "hint": "See the full comic or open one frame.",
+  "kicker": "THE LITTLE THINGS  /  01",
+  "head": [
+    "One more",
+    "chance."
+  ],
+  "lines": [
+    "Oh no. Not again!",
+    "Notes everywhere.",
+    "A nudge from Sprout.",
+    "Just in time!"
+  ],
+  "sub": "Never forget watering day.",
+  "accent": "#c5381c"
+}

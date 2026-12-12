@@ -1,0 +1,79 @@
+{
+  "images": [],
+  "buttons": [
+    "Previous",
+    "Next",
+    "Rename node"
+  ],
+  "tracks": [],
+  "lang": "en",
+  "paper": "#f6f6ef",
+  "title": "How a search finds a page",
+  "primary": 2,
+  "hint": "Select a node. Use the text field to rename it or drag to reposition.",
+  "eyebrow": "FIELD GUIDE     /     SEARCH",
+  "groups": [
+    "Requests",
+    "Retrieval",
+    "Response"
+  ],
+  "nodes": [
+    [
+      "query",
+      "Question",
+      0,
+      0
+    ],
+    [
+      "embed",
+      "Embedder",
+      1,
+      0
+    ],
+    [
+      "index",
+      "Vector index",
+      1,
+      1
+    ],
+    [
+      "rank",
+      "Ranker",
+      2,
+      0
+    ],
+    [
+      "answer",
+      "Answer",
+      2,
+      1
+    ]
+  ],
+  "edges": [
+    [
+      "query",
+      "embed"
+    ],
+    [
+      "embed",
+      "index"
+    ],
+    [
+      "embed",
+      "rank"
+    ],
+    [
+      "index",
+      "answer"
+    ],
+    [
+      "rank",
+      "answer"
+    ]
+  ],
+  "colors": [
+    "#ffdc8f",
+    "#bcded9",
+    "#ffbda5"
+  ]
+}

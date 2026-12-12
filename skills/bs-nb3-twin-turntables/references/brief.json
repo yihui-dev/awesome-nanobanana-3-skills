@@ -1,0 +1,29 @@
+{
+  "images": [
+    "scenes3.webp",
+    "scenes1.webp"
+  ],
+  "buttons": [
+    "Mix left",
+    "Mix right",
+    "Play / pause"
+  ],
+  "tracks": [
+    "coda.wav",
+    "sera.wav"
+  ],
+  "lang": "en",
+  "paper": "#f5ecdc",
+  "title": "Sunday Radio",
+  "hint": "Press play, drag a record to seek or move the middle crossfader.",
+  "labels": [
+    "Last local train",
+    "Golden hour"
+  ],
+  "primary": 2,
+  "action": [
+    "Play both",
+    "Pause"
+  ],
+  "label": "TWO TRACKS   /   SIDE A + B"
+}

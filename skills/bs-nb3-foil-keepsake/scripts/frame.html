@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><title>Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#2b251e;background:#fffdf7;font:500 15px/1.3 -apple-system,system-ui,sans-serif}
+main{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;min-height:100svh;isolation:isolate}
+.story{height:380vh}.story main{position:sticky;top:0}
+canvas{display:block;cursor:pointer;width:min(100%,calc((100svh - 66px) * 16 / 9));min-width:min(100%,480px);aspect-ratio:16/9;outline-offset:-4px;touch-action:pan-y}
+button,input,a{max-width:100%;font:inherit;color:inherit;border-radius:999px;padding:.55em 1em;min-height:42px;background:#ffffffdc;border:1px solid #34211124;cursor:pointer;transition:background .18s}
+button:hover,a:hover{background:#ffeb82}button:active{transform:scale(.97)}
+button:focus-visible,input:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #a14210}
+#tools{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;padding:9px 6px;max-width:100%}
+#status{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+@media(max-width:720px){#tools{font-size:13px;gap:5px}button,a{padding:.4em .75em}input{min-width:104px;max-width:min(90%,200px);font-size:16px}}
+@media(max-height:380px){main{min-height:0}canvas{min-width:0;width:min(100%,calc((100svh - 52px) * 16 / 9))}#tools{padding:4px;font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body><main><canvas width="1600" height="900" tabindex="0" aria-busy="true"></canvas>
+<div id="tools" role="group" aria-label="Controls"></div><output aria-live="polite" id="status"></output></main>
+<script>/* CODE */</script>
+</body></html>

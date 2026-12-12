@@ -1,0 +1,39 @@
+{
+  "images": [
+    "paper3.webp",
+    "paper0.webp",
+    "paper2.webp"
+  ],
+  "buttons": [
+    "Previous",
+    "Next",
+    "Foil on/off"
+  ],
+  "tracks": [],
+  "lang": "en",
+  "paper": "#f8f2ea",
+  "title": "Wild companions",
+  "hint": "Drag to move the foil highlight. Select another print with the arrows.",
+  "names": [
+    "Star swimmer",
+    "Meadow scout",
+    "Cloud captain"
+  ],
+  "series": "THE WANDERERS",
+  "traits": [
+    "Ocean",
+    "Woodland",
+    "Sky"
+  ],
+  "tone": [
+    "#2f645b",
+    "#a04629",
+    "#92542c"
+  ],
+  "tints": [
+    "#d6e9dd",
+    "#ffdac1",
+    "#ffe6af"
+  ],
+  "caption": "Tilt the card"
+}

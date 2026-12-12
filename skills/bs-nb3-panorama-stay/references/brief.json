@@ -1,0 +1,24 @@
+{
+  "images": [
+    "lodge0.webp",
+    "lodge1.webp"
+  ],
+  "buttons": [
+    "Pan left",
+    "Pan right",
+    "Day / dusk"
+  ],
+  "tracks": [],
+  "lang": "en",
+  "paper": "#fcf2de",
+  "title": "Casa Lago",
+  "hint": "Drag to look around. Switch light without changing the direction.",
+  "views": [
+    "Daylight",
+    "Twilight"
+  ],
+  "label": "LAKE SUITE",
+  "note": "Illustrative lighting study",
+  "wrap": false,
+  "primary": 2
+}

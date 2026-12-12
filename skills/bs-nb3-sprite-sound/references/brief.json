@@ -1,0 +1,27 @@
+{
+  "images": [],
+  "buttons": [
+    "Previous frame",
+    "Play chirp",
+    "Next frame"
+  ],
+  "tracks": [
+    "tweet.wav"
+  ],
+  "lang": "en",
+  "paper": "#fff5cf",
+  "title": "Pip the finch",
+  "hint": "Step through the sprite or play the sound on the beak frame.",
+  "frames": 8,
+  "fps": 10,
+  "cue": 3,
+  "action": "Play action",
+  "label": "CHIRP",
+  "colors": [
+    "#4c2918",
+    "#ffab15",
+    "#fff3c8",
+    "#eb5021",
+    "#a45020"
+  ]
+}

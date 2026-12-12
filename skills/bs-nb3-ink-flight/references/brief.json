@@ -1,0 +1,21 @@
+{
+  "images": [
+    "ink0.webp",
+    "ink1.webp",
+    "ink2.webp"
+  ],
+  "buttons": [
+    "Restart",
+    "Next shot"
+  ],
+  "tracks": [],
+  "lang": "en",
+  "paper": "#faf5e7",
+  "title": "River of Mist",
+  "hint": "Watch the moving title or step through the shots.",
+  "kicker": "A FIELD RECORDING",
+  "author": "LIN STUDIO",
+  "mark": "01",
+  "sun": "#cc492d",
+  "duration": 8
+}

@@ -1,0 +1,49 @@
+{
+  "images": [
+    "scenes0.webp"
+  ],
+  "buttons": [
+    "Previous",
+    "Next",
+    "Details"
+  ],
+  "tracks": [],
+  "lang": "en",
+  "paper": "#f7f2e8",
+  "title": "Sol Studio",
+  "hint": "Tap a numbered object to bring it into focus.",
+  "eyebrow": "THE SUMMER EDIT",
+  "action": "View item",
+  "products": [
+    [
+      "Amber No. 7",
+      "Citrus, vetiver and a hint of spice.",
+      "50 ml",
+      "",
+      0.194,
+      0.537,
+      0.15,
+      0.325
+    ],
+    [
+      "The Capri",
+      "A soft amber frame in dappled sun.",
+      "Tortoiseshell",
+      "",
+      0.507,
+      0.69,
+      0.206,
+      0.14
+    ],
+    [
+      "Arc Vase",
+      "Sculpted ribs catch the light.",
+      "Porcelain",
+      "",
+      0.839,
+      0.46,
+      0.155,
+      0.293
+    ]
+  ]
+}

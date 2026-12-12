@@ -1,0 +1,42 @@
+{
+  "images": [
+    "oven0.webp",
+    "oven1.webp",
+    "oven2.webp",
+    "oven3.webp"
+  ],
+  "buttons": [
+    "Back",
+    "Next",
+    "Menu"
+  ],
+  "tracks": [],
+  "lang": "en",
+  "paper": "#fff3d9",
+  "title": "Forno Rosa",
+  "hint": "Scroll or choose a step to see the recipe.",
+  "headline": [
+    "Good things",
+    "take thyme."
+  ],
+  "steps": [
+    "Rest the dough",
+    "Stretch by hand",
+    "Add the good stuff",
+    "Out of the oven"
+  ],
+  "notes": [
+    "A slow rise makes an airy crust.",
+    "Leave the rim just a little thicker.",
+    "Tomato, mozzarella and fresh basil.",
+    "Blistered crust. A soft, chewy heart."
+  ],
+  "dish": "Margherita",
+  "details": "Tomato  /  Basil  /  Mozzarella",
+  "price": "",
+  "url": "",
+  "action": "See the menu",
+  "accent": "#bd3215",
+  "eyebrow": "WOOD-FIRED PIZZA",
+  "stepLabel": "STEP"
+}

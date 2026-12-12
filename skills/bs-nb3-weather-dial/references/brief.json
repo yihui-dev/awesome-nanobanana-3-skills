@@ -1,0 +1,48 @@
+{
+  "images": [
+    "scenes1.webp"
+  ],
+  "buttons": [
+    "Sun",
+    "Mist",
+    "Rain"
+  ],
+  "tracks": [],
+  "lang": "en",
+  "paper": "#f8efdf",
+  "title": "The mountain lane",
+  "hint": "Drag to change the weather and watch the depth of the rain.",
+  "labels": [
+    "Sun",
+    "Mist",
+    "Rain"
+  ],
+  "skyline": [
+    [
+      0,
+      0.08
+    ],
+    [
+      0.45,
+      0.05
+    ],
+    [
+      0.7,
+      0.55
+    ],
+    [
+      0.91,
+      0.15
+    ],
+    [
+      1,
+      0.12
+    ]
+  ],
+  "vanish": [
+    0.747,
+    0.59
+  ],
+  "kicker": "A POSTCARD FROM THE ALPS",
+  "duration": 6
+}
