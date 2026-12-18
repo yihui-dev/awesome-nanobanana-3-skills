@@ -107,6 +107,15 @@ Each directory in [skills](./skills/) contains an English `SKILL.md` with the wo
 
 Check the selected Skill for its runtime requirements. Some use Node.js, Python or FFmpeg. The two character stages run in the browser. The Live2D-style stage is a standalone WebGL renderer and does not require the Cubism SDK.
 
+## Growing an AI Product
+
+Built by the same team behind Skillry: **[BizPeel](https://bizpeel.com/?utm_source=github_nb3&utm_medium=readme&utm_campaign=bizpeel_30d)** tracks verified revenue, traffic sources and growth playbooks for 900+ profitable indie & AI products — plus **1 free MIT Skill packing 9 live-data growth playbooks** for Claude Code, Codex and Cursor.
+
+- **[CreativeClaw ($328.6K / 30d)](https://bizpeel.com/project/creativeclaw?utm_source=github_nb3&utm_medium=readme&utm_campaign=bizpeel_30d)** — How an AI media assistant scaled past $300K monthly revenue
+- **[Gomotion AI ($74.7K / 30d)](https://bizpeel.com/project/iker?utm_source=github_nb3&utm_medium=readme&utm_campaign=bizpeel_30d)** — How a prompt-to-motion video app hit $56.4K MRR
+- **[AnyAPI ($53.1K / 30d)](https://bizpeel.com/project/anyapi-labs-inc?utm_source=github_nb3&utm_medium=readme&utm_campaign=bizpeel_30d)** — How a unified data API marketplace grew to $53K/mo
+- **[Free Growth & SEO Suite (Skillry × BizPeel)](https://skillry.dev/bizpeel?utm_source=github_nb3&utm_medium=readme&utm_campaign=bizpeel_30d)** — 1 free Skill with 9 live-data playbooks for market opportunity, SEO audit, competitor teardown and AI visibility right in your terminal
+
 ## License and credits
 
 The Skillry-authored code and instructions are available under the [MIT License](./LICENSE). See [third-party notices](./THIRD_PARTY_NOTICES.md) for the icon credits. The license does not cover external services, brand marks, user uploads or media hosted on other sites. This is an independent Skillry collection.
